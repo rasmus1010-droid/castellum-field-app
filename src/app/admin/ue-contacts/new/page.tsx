@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,8 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft, Save, Plus, Trash2, Search, Loader2 } from 'lucide-react';
 import { mockProperties } from '@/lib/mock-data';
-import { collection, doc } from 'firebase/firestore';
-import { useFirestore } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import { useFirestore, useUser } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 
@@ -28,6 +28,7 @@ const INITIAL_SERVICES = ['Hiss', 'Rörmokare', 'Snickare', 'Elektriker', 'Kyla'
 export default function NewUEList() {
   const router = useRouter();
   const db = useFirestore();
+  const { user, isUserLoading } = useUser();
   const [isSaving, setIsSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPropertyId, setSelectedPropertyId] = useState('');
@@ -41,6 +42,13 @@ export default function NewUEList() {
       email: ''
     }))
   );
+
+  // Omdirigera om användaren inte är inloggad efter att laddning är klar
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/');
+    }
+  }, [user, isUserLoading, router]);
 
   const filteredProperties = useMemo(() => {
     if (!searchTerm) return [];
@@ -72,7 +80,7 @@ export default function NewUEList() {
   };
 
   const handleSave = () => {
-    if (!selectedPropertyId || !listName || !db) return;
+    if (!selectedPropertyId || !listName || !db || !user) return;
     
     setIsSaving(true);
     const colRef = collection(db, 'ue_contact_lists');
@@ -83,12 +91,24 @@ export default function NewUEList() {
       businessArea: selectedProperty?.businessArea || '',
       district: selectedProperty?.district || '',
       contacts: contacts.map(({ id, isCustom, ...rest }) => rest),
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
+      createdBy: user.uid
     });
 
-    // Vi navigerar tillbaka direkt eftersom addDocumentNonBlocking är optimistisk
     router.push('/admin/ue-contacts');
   };
+
+  if (isUserLoading) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) return null;
+
+  const canSave = !isSaving && !!selectedPropertyId && !!listName;
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-20">
@@ -102,7 +122,7 @@ export default function NewUEList() {
         <Button 
           onClick={handleSave} 
           className="bg-accent hover:bg-accent/90" 
-          disabled={!selectedPropertyId || !listName || isSaving}
+          disabled={!canSave}
         >
           {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
           Spara Lista
