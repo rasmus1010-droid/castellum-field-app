@@ -9,19 +9,27 @@ import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, Mail, Lock } from 'luc
 import { collection, doc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
 export default function AdminUsersList() {
   const db = useFirestore();
   const { user: currentUser, isUserLoading } = useUser();
   const [filterText, setFilterText] = useState('');
+  const { toast } = useToast();
 
   const usersQuery = useMemoFirebase(() => (db && currentUser) ? collection(db, 'users') : null, [db, currentUser]);
   const { data: users, isLoading: isCollectionLoading } = useCollection(usersQuery);
 
-  const handleDelete = (id: string) => {
-    if (!db || !window.confirm('Är du säker på att du vill ta bort denna användare?')) return;
+  const handleDelete = (id: string, name: string) => {
+    if (!db || !window.confirm(`Är du säker på att du vill ta bort användaren "${name}"?`)) return;
+    
     deleteDocumentNonBlocking(doc(db, 'users', id));
+    
+    toast({
+      title: "Användare raderas",
+      description: `${name} har tagits bort från systemet.`,
+    });
   };
 
   const filteredUsers = users?.filter(u => 
@@ -84,12 +92,12 @@ export default function AdminUsersList() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredUsers.sort((a, b) => a.name.localeCompare(b.name)).map((u) => (
+                {[...filteredUsers].sort((a, b) => a.name.localeCompare(b.name)).map((u) => (
                   <TableRow key={u.id} className="hover:bg-muted/50">
                     <TableCell className="font-bold text-primary">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs text-primary">
-                          {u.name.charAt(0)}
+                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs text-primary font-bold">
+                          {u.name ? u.name.charAt(0).toUpperCase() : '?'}
                         </div>
                         {u.name}
                       </div>
@@ -119,7 +127,7 @@ export default function AdminUsersList() {
                             <Edit2 className="h-4 w-4 text-muted-foreground" />
                           </Link>
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(u.id)} title="Ta bort">
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete(u.id, u.name)} title="Ta bort">
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
