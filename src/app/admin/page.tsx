@@ -1,12 +1,13 @@
+
 "use client";
 
 import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Building2, Users, GraduationCap, Loader2, Phone, Database, UserPlus, Settings, Zap } from 'lucide-react';
+import { Building2, Users, GraduationCap, Loader2, Phone, Database, UserPlus, Settings, Zap, DownloadCloud } from 'lucide-react';
 import { mockProperties, mockEmployees, mockInstallations, mockQuizzes } from '@/lib/mock-data';
 import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
-import { doc, collection } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
@@ -16,7 +17,7 @@ import { useEffect } from 'react';
 export default function AdminDashboard() {
   const [isSeedingProperties, setIsSeedingProperties] = useState(false);
   const [isSeedingUsers, setIsSeedingUsers] = useState(false);
-  const [isSeedingInstallations, setIsSeedingInstallations] = useState(false);
+  const [isSeedingContent, setIsSeedingContent] = useState(false);
   
   const db = useFirestore();
   const { user, isUserLoading } = useUser();
@@ -29,7 +30,6 @@ export default function AdminDashboard() {
     }
   }, [user, isUserLoading, router]);
 
-  // Hämta admin-profilen för att säkerställa behörighet i UI
   const profileRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
   const { data: profile, isLoading: isProfileLoading } = useDoc(profileRef);
 
@@ -46,10 +46,10 @@ export default function AdminDashboard() {
     });
 
     toast({
-      title: "Fastigheter läggs till",
-      description: `${mockProperties.length} fastigheter håller på att importeras.`,
+      title: "Fastighetsregistret uppdateras",
+      description: `${mockProperties.length} fastigheter importeras nu till databasen.`,
     });
-    setIsSeedingProperties(false);
+    setTimeout(() => setIsSeedingProperties(false), 2000);
   };
 
   const handleSeedUsers = () => {
@@ -67,15 +67,15 @@ export default function AdminDashboard() {
     });
 
     toast({
-      title: "Användare läggs till",
-      description: `${mockEmployees.length} profiler håller på att importeras.`,
+      title: "Användarlistan uppdateras",
+      description: `${mockEmployees.length} profiler importeras med slumpade lösenord.`,
     });
-    setIsSeedingUsers(false);
+    setTimeout(() => setIsSeedingUsers(false), 2000);
   };
 
   const handleSeedContent = () => {
     if (!db || !user) return;
-    setIsSeedingInstallations(true);
+    setIsSeedingContent(true);
 
     mockInstallations.forEach((inst) => {
       setDocumentNonBlocking(doc(db, 'installations', inst.id), {
@@ -92,10 +92,10 @@ export default function AdminDashboard() {
     });
 
     toast({
-      title: "Innehåll läggs till",
-      description: "Installationer och Quiz håller på att importeras.",
+      title: "Innehåll uppdateras",
+      description: "Installationer och Quiz-material importeras nu.",
     });
-    setIsSeedingInstallations(false);
+    setTimeout(() => setIsSeedingContent(false), 2000);
   };
 
   const isLoading = isUserLoading || isProfileLoading;
@@ -111,85 +111,85 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-8">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Systemadministration</h1>
-          <p className="text-muted-foreground">Hantera fastigheter, personal, installationer och utbildning.</p>
+          <p className="text-muted-foreground">Hantera systemets grunddata och inställningar.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-3">
           <Button 
             variant="outline" 
             onClick={handleSeedUsers} 
             disabled={isSeedingUsers}
-            className="gap-2 border-primary text-primary hover:bg-primary/5"
+            className="gap-2 border-primary/20 hover:bg-primary/5"
           >
-            {isSeedingUsers ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-            Seed Användare ({mockEmployees.length})
+            {isSeedingUsers ? <Loader2 className="h-4 w-4 animate-spin" /> : <DownloadCloud className="h-4 w-4" />}
+            Importera Användarlista
           </Button>
           <Button 
             variant="outline" 
             onClick={handleSeedProperties} 
             disabled={isSeedingProperties}
-            className="gap-2 border-accent text-accent hover:bg-accent/5"
+            className="gap-2 border-primary/20 hover:bg-primary/5"
           >
-            {isSeedingProperties ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
-            Seed Fastigheter ({mockProperties.length})
+            {isSeedingProperties ? <Loader2 className="h-4 w-4 animate-spin" /> : <DownloadCloud className="h-4 w-4" />}
+            Importera Fastigheter
           </Button>
           <Button 
             variant="outline" 
             onClick={handleSeedContent} 
-            disabled={isSeedingInstallations}
-            className="gap-2 border-primary text-primary hover:bg-primary/5"
+            disabled={isSeedingContent}
+            className="gap-2 border-primary/20 hover:bg-primary/5"
           >
-            {isSeedingInstallations ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
-            Seed Innehåll
+            {isSeedingContent ? <Loader2 className="h-4 w-4 animate-spin" /> : <DownloadCloud className="h-4 w-4" />}
+            Importera Utbildningsmaterial
           </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <Card className="hover:border-accent transition-colors cursor-pointer" asChild>
+        <Card className="hover:border-accent transition-all cursor-pointer shadow-sm" asChild>
           <Link href="/admin/properties">
             <CardHeader>
               <Building2 className="h-8 w-8 text-primary mb-2" />
               <CardTitle>Fastigheter</CardTitle>
-              <CardDescription>Hantera fastighetsregistret och adresser.</CardDescription>
+              <CardDescription>Redigera fastighetsregistret, adresser och dokument.</CardDescription>
             </CardHeader>
           </Link>
         </Card>
-        <Card className="hover:border-accent transition-colors cursor-pointer" asChild>
+        <Card className="hover:border-accent transition-all cursor-pointer shadow-sm" asChild>
           <Link href="/admin/users">
             <CardHeader>
               <Users className="h-8 w-8 text-primary mb-2" />
               <CardTitle>Användare</CardTitle>
-              <CardDescription>Hantera personal, lösenord och roller.</CardDescription>
+              <CardDescription>Hantera personal, roller, lösenord och access.</CardDescription>
             </CardHeader>
           </Link>
         </Card>
-        <Card className="hover:border-accent transition-colors cursor-pointer" asChild>
+        <Card className="hover:border-accent transition-all cursor-pointer shadow-sm" asChild>
           <Link href="/admin/ue-contacts">
             <CardHeader>
               <Phone className="h-8 w-8 text-primary mb-2" />
               <CardTitle>Kontaktuppgifter UE</CardTitle>
-              <CardDescription>Hantera listor för underentreprenörer.</CardDescription>
+              <CardDescription>Hantera listor över underentreprenörer.</CardDescription>
             </CardHeader>
           </Link>
         </Card>
-        <Card className="hover:border-accent transition-colors cursor-pointer" asChild>
+        <Card className="hover:border-accent transition-all cursor-pointer shadow-sm" asChild>
           <Link href="/admin/installations">
             <CardHeader>
               <Settings className="h-8 w-8 text-primary mb-2" />
               <CardTitle>Tekniska Installationer</CardTitle>
-              <CardDescription>Hantera tekniskt innehåll och guider.</CardDescription>
+              <CardDescription>Redigera tekniskt innehåll, bilder och guider.</CardDescription>
             </CardHeader>
           </Link>
         </Card>
-        <Card className="hover:border-accent transition-colors cursor-pointer" asChild>
+        <Card className="hover:border-accent transition-all cursor-pointer shadow-sm" asChild>
           <Link href="/admin/quizzes">
             <CardHeader>
               <GraduationCap className="h-8 w-8 text-primary mb-2" />
-              <CardTitle>Quiz</CardTitle>
-              <CardDescription>Hantera utbildningsmaterial och frågor.</CardDescription>
+              <CardTitle>Quiz & Utbildning</CardTitle>
+              <CardDescription>Hantera frågor, svar och förklaringar.</CardDescription>
             </CardHeader>
           </Link>
         </Card>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -56,7 +57,7 @@ export default function AdminInstallationsList() {
           <Button variant="ghost" size="icon" asChild>
             <Link href="/admin"><ArrowLeft className="h-5 w-5" /></Link>
           </Button>
-          <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Hantera Tekniska Installationer</h1>
+          <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Tekniska Installationer</h1>
         </div>
         <Button className="bg-accent" disabled>
           <Plus className="mr-2 h-4 w-4" /> Ny Installation
@@ -64,7 +65,7 @@ export default function AdminInstallationsList() {
       </div>
 
       <Card>
-        <CardHeader className="pb-3">
+        <CardHeader className="pb-3 border-b bg-muted/10">
           <div className="flex items-center gap-4">
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -77,14 +78,14 @@ export default function AdminInstallationsList() {
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0">
           {isLoading ? (
             <div className="flex items-center justify-center h-64">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           ) : filteredInstallations.length === 0 ? (
-            <div className="text-center py-12 border-2 border-dashed rounded-xl text-muted-foreground">
-              {filterText ? "Inga matchande installationer hittades." : "Inga installationer hittades. Använd Seed-knappen på Dashboarden."}
+            <div className="text-center py-12 border-2 border-dashed rounded-xl text-muted-foreground my-8">
+              {filterText ? "Inga matchande installationer hittades." : "Inga installationer hittades. Använd import-knappen på admin-dashboarden."}
             </div>
           ) : (
             <Table>
@@ -101,13 +102,13 @@ export default function AdminInstallationsList() {
                 {filteredInstallations.sort((a, b) => a.title.localeCompare(b.title)).map((inst) => {
                   const Icon = iconMap[inst.category] || Info;
                   return (
-                    <TableRow key={inst.id} className="hover:bg-muted/50">
+                    <TableRow key={inst.id} className="hover:bg-muted/50 transition-colors">
                       <TableCell>
                         <Icon className="h-5 w-5 text-primary/60" />
                       </TableCell>
                       <TableCell className="font-bold text-primary">{inst.title}</TableCell>
                       <TableCell className="text-sm">
-                        <span className="px-2 py-0.5 rounded-full bg-muted text-[10px] font-bold uppercase tracking-wider">
+                        <span className="px-2 py-0.5 rounded-full bg-muted text-[10px] font-bold uppercase tracking-wider border">
                           {inst.category}
                         </span>
                       </TableCell>

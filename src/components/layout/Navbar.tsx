@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from 'next/link';
@@ -33,17 +34,17 @@ export function Navbar({ role = 'User' }: { role?: string }) {
 
   const navItems = effectiveRole === 'Admin' 
     ? [
-        { href: '/admin/properties', label: 'Hantera Fastigheter', icon: Building2 },
-        { href: '/admin/users', label: 'Hantera Användare', icon: Users },
-        { href: '/admin/ue-contacts', label: 'Kontaktuppgifter UE', icon: Phone },
-        { href: '/admin/installations', label: 'Tekniska Installationer', icon: Settings },
+        { href: '/admin/properties', label: 'Fastigheter', icon: Building2 },
+        { href: '/admin/users', label: 'Användare', icon: Users },
+        { href: '/admin/ue-contacts', label: 'UE-kontakter', icon: Phone },
+        { href: '/admin/installations', label: 'Installationer', icon: Settings },
         { href: '/admin/quizzes', label: 'Quiz', icon: GraduationCap },
       ]
     : [
         { href: '/dashboard/properties', label: 'Mina Fastigheter', icon: Building2 },
-        { href: '/dashboard/installations', label: 'Tekniska Installationer', icon: Zap },
-        { href: '/dashboard/ue-contacts', label: 'Kontaktuppgifter', icon: Phone },
-        { href: '/dashboard/quizzes', label: 'Quiz', icon: GraduationCap },
+        { href: '/dashboard/installations', label: 'Teknik', icon: Zap },
+        { href: '/dashboard/ue-contacts', label: 'Kontakter', icon: Phone },
+        { href: '/dashboard/quizzes', label: 'Utbildning', icon: GraduationCap },
       ];
 
   return (
@@ -68,12 +69,13 @@ export function Navbar({ role = 'User' }: { role?: string }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "px-3 py-2 text-sm font-medium transition-colors border-b-2 flex items-center gap-2",
+                  "px-3 py-2 text-sm font-semibold transition-all border-b-2 flex items-center gap-2 h-16",
                   pathname.startsWith(item.href) 
-                    ? "border-primary text-primary" 
-                    : "border-transparent text-muted-foreground hover:text-primary"
+                    ? "border-primary text-primary bg-primary/5" 
+                    : "border-transparent text-muted-foreground hover:text-primary hover:bg-muted/50"
                 )}
               >
+                <item.icon className="h-4 w-4" />
                 {item.label}
               </Link>
             ))}
@@ -95,19 +97,14 @@ export function Navbar({ role = 'User' }: { role?: string }) {
                       key={item.href}
                       href={item.href}
                       className={cn(
-                        "text-lg font-semibold py-2 border-b flex items-center gap-2",
-                        pathname.startsWith(item.href) ? "text-primary" : "text-muted-foreground"
+                        "text-lg font-semibold py-3 border-b flex items-center gap-3",
+                        pathname.startsWith(item.href) ? "text-primary bg-primary/5 px-2 rounded-md" : "text-muted-foreground px-2"
                       )}
                     >
                       <item.icon className="h-5 w-5" />
                       {item.label}
                     </Link>
                   ))}
-                  {effectiveRole === 'Admin' && pathname.startsWith('/dashboard') && (
-                    <Link href="/admin" className="text-lg font-semibold text-accent py-2 border-b">
-                      Systemadministration
-                    </Link>
-                  )}
                 </div>
               </SheetContent>
             </Sheet>
@@ -115,26 +112,35 @@ export function Navbar({ role = 'User' }: { role?: string }) {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative h-9 w-9 rounded-full bg-muted overflow-hidden flex items-center justify-center">
+              <Button variant="ghost" className="relative h-9 w-9 rounded-full bg-muted overflow-hidden flex items-center justify-center border hover:border-primary/20 transition-all">
                 <User className="h-5 w-5 text-primary" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel className="flex flex-col">
-                <span>{userProfile?.name || user?.email || 'Användare'}</span>
-                <span className="text-[10px] text-muted-foreground font-normal">{effectiveRole}</span>
+            <DropdownMenuContent align="end" className="w-64 p-2 shadow-xl border-primary/10">
+              <DropdownMenuLabel className="flex flex-col p-3 mb-1 bg-muted/30 rounded-md">
+                <span className="font-bold text-primary truncate">{userProfile?.name || user?.email || 'Användare'}</span>
+                <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mt-1">{effectiveRole}</span>
               </DropdownMenuLabel>
-              <DropdownMenuSeparator />
+              <DropdownMenuSeparator className="my-1" />
               {effectiveRole === 'Admin' ? (
-                <DropdownMenuItem asChild>
-                  <Link href="/admin">Systemadministration</Link>
+                <DropdownMenuItem asChild className="cursor-pointer focus:bg-primary/5 focus:text-primary py-2.5">
+                  <Link href="/admin" className="flex items-center gap-2 font-medium">
+                    <Settings className="h-4 w-4" />
+                    Systemadministration
+                  </Link>
                 </DropdownMenuItem>
               ) : null}
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard">Min Dashboard</Link>
+              <DropdownMenuItem asChild className="cursor-pointer focus:bg-primary/5 focus:text-primary py-2.5">
+                <Link href="/dashboard" className="flex items-center gap-2 font-medium">
+                  <Building2 className="h-4 w-4" />
+                  Min Dashboard
+                </Link>
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-destructive cursor-pointer" onClick={handleLogout}>
+              <DropdownMenuSeparator className="my-1" />
+              <DropdownMenuItem 
+                className="text-destructive cursor-pointer focus:bg-destructive/5 py-2.5" 
+                onClick={handleLogout}
+              >
                 <LogOut className="mr-2 h-4 w-4" />
                 Logga ut
               </DropdownMenuItem>
