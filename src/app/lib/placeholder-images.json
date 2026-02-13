@@ -1,0 +1,35 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "property-hero",
+      "description": "Modern office building exterior",
+      "imageUrl": "https://picsum.photos/seed/castellum1/1200/600",
+      "imageHint": "modern office"
+    },
+    {
+      "id": "floor-plan-1",
+      "description": "Commercial office floor plan diagram",
+      "imageUrl": "https://picsum.photos/seed/plan1/800/600",
+      "imageHint": "floor plan"
+    },
+    {
+      "id": "floor-plan-2",
+      "description": "Industrial warehouse layout",
+      "imageUrl": "https://picsum.photos/seed/plan2/800/600",
+      "imageHint": "blueprint"
+    },
+    {
+      "id": "tech-install-hvac",
+      "description": "Ventilation system equipment",
+      "imageUrl": "https://picsum.photos/seed/hvac/600/400",
+      "imageHint": "HVAC system"
+    },
+    {
+      "id": "tech-install-elec",
+      "description": "Electrical panel components",
+      "imageUrl": "https://picsum.photos/seed/elec/600/400",
+      "imageHint": "electrical panel"
+    }
+  ]
+}
