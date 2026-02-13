@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Building2, ChevronRight, FileText, CheckCircle2, Loader2, MapPin } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
-import { doc, collection, query, where } from 'firebase/firestore';
+import { doc, collection } from 'firebase/firestore';
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -14,39 +14,23 @@ export default function DashboardPage() {
   const { user, isUserLoading: isAuthLoading } = useUser();
   const db = useFirestore();
 
-  // 1. Hämta session-profilen för att få e-post
-  const sessionProfileRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
-  const { data: sessionProfile, isLoading: isSessionLoading } = useDoc(sessionProfileRef);
+  // Eftersom vi nu kopierar över tilldelade fastigheter till session-dokumentet 
+  // kan vi hämta allt direkt från den inloggade användarens profil.
+  const profileRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
+  const { data: profile, isLoading: isProfileLoading } = useDoc(profileRef);
 
-  // 2. Hämta ALLA profiler med denna e-post för att hitta "Master"-profilen (den admin skapat)
-  const userQuery = useMemoFirebase(() => 
-    (db && sessionProfile?.email) ? query(collection(db, 'users'), where('email', '==', sessionProfile.email)) : null, 
-    [db, sessionProfile?.email]
-  );
-  const { data: userProfiles, isLoading: isUserProfilesLoading } = useCollection(userQuery);
-  
-  // Identifiera Master-profilen (den som har tilldelade fastigheter eller inte är den anonyma sessionen)
-  const masterProfile = useMemo(() => {
-    if (!userProfiles || !user) return null;
-    return userProfiles.find(p => p.id !== user.uid && p.assignedProperties?.length > 0) 
-        || userProfiles.find(p => p.assignedProperties?.length > 0)
-        || userProfiles[0];
-  }, [userProfiles, user]);
-
-  // 3. Hämta alla fastigheter och utbildningar
   const propertiesQuery = useMemoFirebase(() => db ? collection(db, 'properties') : null, [db]);
   const { data: allProperties, isLoading: isPropertiesLoading } = useCollection(propertiesQuery);
 
   const quizzesQuery = useMemoFirebase(() => db ? collection(db, 'quizzes') : null, [db]);
   const { data: allQuizzes, isLoading: isQuizzesLoading } = useCollection(quizzesQuery);
 
-  // 4. Filtrera fastigheter baserat på tilldelning
   const assignedProps = useMemo(() => {
-    if (!allProperties || !masterProfile?.assignedProperties) return [];
-    return allProperties.filter(p => masterProfile.assignedProperties.includes(p.id));
-  }, [allProperties, masterProfile]);
+    if (!allProperties || !profile?.assignedProperties) return [];
+    return allProperties.filter(p => profile.assignedProperties.includes(p.id));
+  }, [allProperties, profile]);
 
-  const isLoading = isAuthLoading || isSessionLoading || isUserProfilesLoading || isPropertiesLoading || isQuizzesLoading;
+  const isLoading = isAuthLoading || isProfileLoading || isPropertiesLoading || isQuizzesLoading;
 
   if (isLoading) {
     return (
@@ -62,7 +46,7 @@ export default function DashboardPage() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <h1 className="text-4xl font-headline font-bold text-primary tracking-tight">
-            Välkommen, {masterProfile?.name?.split(' ')[0] || 'vän'}
+            Välkommen, {profile?.name?.split(' ')[0] || 'vän'}
           </h1>
           <p className="text-lg text-muted-foreground mt-1">Här är dina tilldelade fastigheter och aktuella utbildningar.</p>
         </div>

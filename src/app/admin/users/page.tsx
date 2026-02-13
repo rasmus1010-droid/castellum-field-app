@@ -40,10 +40,13 @@ export default function AdminUsersList() {
     }
   };
 
+  // Filtrera bort temporära inloggnings-sessioner från listan
   const filteredUsers = users?.filter(u => 
-    (u.name?.toLowerCase() || '').includes(filterText.toLowerCase()) ||
-    (u.email?.toLowerCase() || '').includes(filterText.toLowerCase()) ||
-    (u.businessArea?.toLowerCase() || '').includes(filterText.toLowerCase())
+    !u.isSession && (
+      (u.name?.toLowerCase() || '').includes(filterText.toLowerCase()) ||
+      (u.email?.toLowerCase() || '').includes(filterText.toLowerCase()) ||
+      (u.businessArea?.toLowerCase() || '').includes(filterText.toLowerCase())
+    )
   ) || [];
 
   const isLoading = isUserLoading || isCollectionLoading;

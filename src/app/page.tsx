@@ -24,36 +24,44 @@ export default function LandingPage() {
   const handleLogin = async (e?: React.FormEvent, overrideEmail?: string) => {
     if (e) e.preventDefault();
     const finalEmail = (overrideEmail || email).toLowerCase().trim();
+    if (!finalEmail) return;
+    
     setIsLoading(true);
     
     try {
+      // 1. Logga in anonymt för att få en session
       const userCredential = await signInAnonymously(auth);
       const uid = userCredential.user.uid;
-      const isAdmin = finalEmail.includes('admin');
       
-      // Sök efter den riktiga profilen (Master-profilen)
+      // 2. Sök efter Master-profilen som admin skapat för denna e-post
       const q = query(collection(db, 'users'), where('email', '==', finalEmail));
       const querySnapshot = await getDocs(q);
-      let masterProfile = null;
       
+      let masterProfile = null;
       if (!querySnapshot.empty) {
-        // Vi letar efter den profil som admin har skapat (inte en tillfällig session)
-        masterProfile = querySnapshot.docs.find(d => !d.id.includes(uid))?.data() || querySnapshot.docs[0].data();
+        // Hitta den profil som INTE är en temporär session (eller bara den första vi hittar)
+        masterProfile = querySnapshot.docs.find(d => !d.data().isSession)?.data() || querySnapshot.docs[0].data();
       }
 
-      // Skapa/uppdatera SESSIONENS dokument. Vi rör inte master-profilen här.
+      const isAdmin = finalEmail.includes('admin') || masterProfile?.role === 'Admin';
+      const finalRole = isAdmin ? 'Admin' : 'User';
+
+      // 3. Skapa/Uppdatera SESSIONENS dokument (users/{uid})
+      // Vi KOPIERAR över data från master-profilen till sessionen så att alla sidor fungerar direkt
       const sessionUserRef = doc(db, 'users', uid);
       await setDoc(sessionUserRef, {
         id: uid,
         email: finalEmail,
         name: masterProfile?.name || finalEmail.split('@')[0],
-        role: masterProfile?.role || (isAdmin ? 'Admin' : 'User'),
+        role: finalRole,
+        assignedProperties: masterProfile?.assignedProperties || [],
+        businessArea: masterProfile?.businessArea || '',
         isSession: true,
+        masterProfileId: masterProfile?.id || null,
         createdAt: new Date().toISOString()
       }, { merge: true });
 
-      const finalRole = masterProfile?.role || (isAdmin ? 'Admin' : 'User');
-      
+      // 4. Navigera baserat på roll
       if (finalRole === 'Admin') {
         router.push('/admin');
       } else {

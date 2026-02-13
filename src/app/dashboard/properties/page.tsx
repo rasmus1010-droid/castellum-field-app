@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from 'react';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
-import { doc, collection, query, where } from 'firebase/firestore';
+import { doc, collection } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -16,29 +16,15 @@ export default function MyPropertiesPage() {
   const db = useFirestore();
   const [filterText, setFilterText] = useState('');
 
-  // Samma logik som på dashboarden för att hitta rätt profil
-  const sessionProfileRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
-  const { data: sessionProfile, isLoading: isSessionLoading } = useDoc(sessionProfileRef);
-
-  const userQuery = useMemoFirebase(() => 
-    (db && sessionProfile?.email) ? query(collection(db, 'users'), where('email', '==', sessionProfile.email)) : null, 
-    [db, sessionProfile?.email]
-  );
-  const { data: userProfiles, isLoading: isUserProfilesLoading } = useCollection(userQuery);
-  
-  const masterProfile = useMemo(() => {
-    if (!userProfiles || !user) return null;
-    return userProfiles.find(p => p.id !== user.uid && p.assignedProperties?.length > 0) 
-        || userProfiles.find(p => p.assignedProperties?.length > 0)
-        || userProfiles[0];
-  }, [userProfiles, user]);
+  const profileRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
+  const { data: profile, isLoading: isProfileLoading } = useDoc(profileRef);
 
   const propertiesQuery = useMemoFirebase(() => db ? collection(db, 'properties') : null, [db]);
   const { data: allProperties, isLoading: isPropertiesLoading } = useCollection(propertiesQuery);
 
   const assignedProps = useMemo(() => {
-    if (!allProperties || !masterProfile?.assignedProperties) return [];
-    let filtered = allProperties.filter(p => masterProfile.assignedProperties.includes(p.id));
+    if (!allProperties || !profile?.assignedProperties) return [];
+    let filtered = allProperties.filter(p => profile.assignedProperties.includes(p.id));
     
     if (filterText) {
       filtered = filtered.filter(p => 
@@ -48,9 +34,9 @@ export default function MyPropertiesPage() {
       );
     }
     return filtered;
-  }, [allProperties, masterProfile, filterText]);
+  }, [allProperties, profile, filterText]);
 
-  const isLoading = isAuthLoading || isSessionLoading || isUserProfilesLoading || isPropertiesLoading;
+  const isLoading = isAuthLoading || isProfileLoading || isPropertiesLoading;
 
   if (isLoading) {
     return <div className="flex justify-center p-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
