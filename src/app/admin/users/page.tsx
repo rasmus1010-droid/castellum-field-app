@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -22,20 +23,27 @@ export default function AdminUsersList() {
   const { data: users, isLoading: isCollectionLoading } = useCollection(usersQuery);
 
   const handleDelete = (id: string, name: string) => {
-    if (!db || !window.confirm(`Är du säker på att du vill ta bort användaren "${name}"?`)) return;
+    if (!db) {
+      console.error("Firestore not initialized");
+      return;
+    }
     
-    deleteDocumentNonBlocking(doc(db, 'users', id));
+    const confirmed = window.confirm(`Är du säker på att du vill ta bort användaren "${name}"?`);
     
-    toast({
-      title: "Användare raderas",
-      description: `${name} har tagits bort från systemet.`,
-    });
+    if (confirmed) {
+      deleteDocumentNonBlocking(doc(db, 'users', id));
+      
+      toast({
+        title: "Användare raderas",
+        description: `${name} har tagits bort från systemet.`,
+      });
+    }
   };
 
   const filteredUsers = users?.filter(u => 
-    u.name.toLowerCase().includes(filterText.toLowerCase()) ||
-    u.email.toLowerCase().includes(filterText.toLowerCase()) ||
-    (u.businessArea && u.businessArea.toLowerCase().includes(filterText.toLowerCase()))
+    (u.name?.toLowerCase() || '').includes(filterText.toLowerCase()) ||
+    (u.email?.toLowerCase() || '').includes(filterText.toLowerCase()) ||
+    (u.businessArea?.toLowerCase() || '').includes(filterText.toLowerCase())
   ) || [];
 
   const isLoading = isUserLoading || isCollectionLoading;
@@ -92,7 +100,7 @@ export default function AdminUsersList() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {[...filteredUsers].sort((a, b) => a.name.localeCompare(b.name)).map((u) => (
+                {[...filteredUsers].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map((u) => (
                   <TableRow key={u.id} className="hover:bg-muted/50">
                     <TableCell className="font-bold text-primary">
                       <div className="flex items-center gap-2">
@@ -127,8 +135,14 @@ export default function AdminUsersList() {
                             <Edit2 className="h-4 w-4 text-muted-foreground" />
                           </Link>
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(u.id, u.name)} title="Ta bort">
-                          <Trash2 className="h-4 w-4 text-destructive" />
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          onClick={() => handleDelete(u.id, u.name)} 
+                          title="Ta bort"
+                          className="hover:bg-destructive/10"
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive pointer-events-none" />
                         </Button>
                       </div>
                     </TableCell>
