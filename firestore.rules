@@ -1,46 +1,36 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     // --- Helper Functions ---
 
-    /** @description Checks if the request is from an authenticated user. */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /** @description Checks if the authenticated user's UID matches the provided userId. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /** @description Checks if the authenticated user has the 'Admin' role in their profile. */
     function isAdmin() {
       return isSignedIn() && 
         (
           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' ||
-          // Fallback if the document is being created in the same request or has just been created
           request.resource.data.role == 'Admin'
         );
     }
 
     // --- Collection Rules ---
 
-    /**
-     * @description Rules for UserProfile.
-     */
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
       allow create: if isOwner(userId) || isAdmin();
-      // Allow users to update their own profile but not change their role, except for Admins
-      allow update: if (isOwner(userId) && request.resource.data.role == resource.data.role) || isAdmin();
+      allow update: if isOwner(userId) || isAdmin();
       allow delete: if isAdmin();
     }
 
-    /**
-     * @description Properties and Technical Content.
-     */
     match /properties/{propertyId} {
       allow get, list: if isSignedIn();
       allow create, update, delete: if isAdmin();
@@ -51,9 +41,6 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
-    /**
-     * @description Quizzes and training material.
-     */
     match /quizzes/{quizId} {
       allow get, list: if isSignedIn();
       allow create, update, delete: if isAdmin();
@@ -64,7 +51,6 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
     
-    // Default fallback
     match /{path=**} {
       allow read, write: if false;
     }

@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInAnonymously } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import Image from 'next/image';
 
 export default function LandingPage() {
@@ -27,23 +27,30 @@ export default function LandingPage() {
     setIsLoading(true);
     
     try {
-      // Logga in anonymt för att få ett UID och en session för Security Rules
       const userCredential = await signInAnonymously(auth);
       const uid = userCredential.user.uid;
       const isAdmin = finalEmail.toLowerCase().includes('admin');
       
-      // Skapa/uppdatera användarprofilen i Firestore
-      // Vi väntar inte (non-blocking enligt guidelines) men profilen skickas till servern
-      setDoc(doc(db, 'users', uid), {
-        id: uid,
-        email: finalEmail || 'demo@castellum.se',
-        name: finalEmail ? finalEmail.split('@')[0].charAt(0).toUpperCase() + finalEmail.split('@')[0].slice(1) : 'Demo Användare',
-        role: isAdmin ? 'Admin' : 'User',
-        assignedProperties: ['solna_sorbonne_1', 'sthlm_isotopen_1']
-      }, { merge: true });
+      // Kontrollera om användaren redan finns innan vi skapar/uppdaterar
+      const userRef = doc(db, 'users', uid);
+      const userSnap = await getDoc(userRef);
 
-      // Omdirigera baserat på roll
-      if (isAdmin) {
+      if (!userSnap.exists()) {
+        // Skapa endast om användaren är ny för denna session
+        await setDoc(userRef, {
+          id: uid,
+          email: finalEmail || 'demo@castellum.se',
+          name: finalEmail ? finalEmail.split('@')[0].charAt(0).toUpperCase() + finalEmail.split('@')[0].slice(1) : 'Demo Användare',
+          role: isAdmin ? 'Admin' : 'User',
+          assignedProperties: isAdmin ? [] : ['solna_sorbonne_1', 'sthlm_isotopen_1'],
+          createdAt: new Date().toISOString()
+        });
+      }
+
+      // Omdirigera baserat på den roll som finns i databasen (eller den vi just satte)
+      const currentUserRole = userSnap.exists() ? userSnap.data().role : (isAdmin ? 'Admin' : 'User');
+      
+      if (currentUserRole === 'Admin') {
         router.push('/admin');
       } else {
         router.push('/dashboard');
