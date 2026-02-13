@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInAnonymously } from 'firebase/auth';
-import { doc, getDoc, setDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, setDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import Image from 'next/image';
 
 export default function LandingPage() {
@@ -23,36 +23,36 @@ export default function LandingPage() {
 
   const handleLogin = async (e?: React.FormEvent, overrideEmail?: string) => {
     if (e) e.preventDefault();
-    const finalEmail = overrideEmail || email;
+    const finalEmail = (overrideEmail || email).toLowerCase().trim();
     setIsLoading(true);
     
     try {
       const userCredential = await signInAnonymously(auth);
       const uid = userCredential.user.uid;
-      const isAdmin = finalEmail.toLowerCase().includes('admin');
+      const isAdmin = finalEmail.includes('admin');
       
-      // Sök efter existerande profil med denna e-post i 'users' kollektionen
+      // Sök efter den riktiga profilen (Master-profilen)
       const q = query(collection(db, 'users'), where('email', '==', finalEmail));
       const querySnapshot = await getDocs(q);
-      let existingProfile = null;
+      let masterProfile = null;
       
       if (!querySnapshot.empty) {
-        existingProfile = querySnapshot.docs[0].data();
+        // Vi letar efter den profil som admin har skapat (inte en tillfällig session)
+        masterProfile = querySnapshot.docs.find(d => !d.id.includes(uid))?.data() || querySnapshot.docs[0].data();
       }
 
-      // Skapa/uppdatera dokumentet för det aktuella UID:t för att hålla reda på sessionens e-post
+      // Skapa/uppdatera SESSIONENS dokument. Vi rör inte master-profilen här.
       const sessionUserRef = doc(db, 'users', uid);
       await setDoc(sessionUserRef, {
         id: uid,
-        email: finalEmail || 'demo@castellum.se',
-        name: existingProfile?.name || (finalEmail ? finalEmail.split('@')[0].charAt(0).toUpperCase() + finalEmail.split('@')[0].slice(1) : 'Demo Användare'),
-        role: existingProfile?.role || (isAdmin ? 'Admin' : 'User'),
-        // Om vi hittar en profil med fastigheter, kopiera dem (valfritt, dashboarden sköter detta nu)
-        assignedProperties: existingProfile?.assignedProperties || (isAdmin ? [] : []),
+        email: finalEmail,
+        name: masterProfile?.name || finalEmail.split('@')[0],
+        role: masterProfile?.role || (isAdmin ? 'Admin' : 'User'),
+        isSession: true,
         createdAt: new Date().toISOString()
       }, { merge: true });
 
-      const finalRole = existingProfile?.role || (isAdmin ? 'Admin' : 'User');
+      const finalRole = masterProfile?.role || (isAdmin ? 'Admin' : 'User');
       
       if (finalRole === 'Admin') {
         router.push('/admin');
@@ -98,7 +98,7 @@ export default function LandingPage() {
             <CardHeader className="space-y-1">
               <CardTitle className="text-2xl font-headline font-bold text-primary">Logga in</CardTitle>
               <CardDescription>
-                Ange dina inloggningsuppgifter för att fortsätta.
+                Ange din e-post för att se dina tilldelade fastigheter.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -117,7 +117,7 @@ export default function LandingPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="password" className="text-primary font-semibold">Lösenord</Label>
-                    <button type="button" className="text-xs text-destructive hover:underline font-bold">Glömt lösenord?</button>
+                    <button type="button" className="text-xs text-destructive hover:underline font-bold">Glömt?</button>
                   </div>
                   <Input 
                     id="password" 
@@ -153,9 +153,8 @@ export default function LandingPage() {
 
       <footer className="py-8 border-t bg-white">
         <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-muted-foreground">
-          <p>© 2024 Castellum Fastigheter AB. Driftkartan v1.0.0</p>
+          <p>© 2024 Castellum Fastigheter AB. Driftkartan v1.0.1</p>
           <div className="flex gap-6">
-            <a href="#" className="hover:text-primary transition-colors">Integritetspolicy</a>
             <a href="#" className="hover:text-primary transition-colors">Support</a>
             <a href="#" className="hover:text-primary transition-colors">Instruktioner</a>
           </div>
