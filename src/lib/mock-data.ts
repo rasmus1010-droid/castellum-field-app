@@ -62,7 +62,7 @@ export const mockProperties: Property[] = [
 export const mockQuizzes: Quiz[] = [
   {
     id: 'q_1',
-    title: 'Brandsäkerhet i Fastigheter',
+    title: 'Brandsäkerhet',
     description: 'Testa dina kunskaper om brandcellsgränser och nödbelysning.',
     progress: 0,
     questions: [
@@ -73,6 +73,27 @@ export const mockQuizzes: Quiz[] = [
         explanation: 'Enligt gällande regler ska nödbelysning kontrolleras månadsvis.'
       }
     ]
+  },
+  {
+    id: 'q_2',
+    title: 'Sprinkler',
+    description: 'Allt om underhåll och funktion för automatiska släcksystem.',
+    progress: 0,
+    questions: []
+  },
+  {
+    id: 'q_3',
+    title: 'Ventilation',
+    description: 'Driftoptimering och filterbyten i moderna luftbehandlingsaggregat.',
+    progress: 0,
+    questions: []
+  },
+  {
+    id: 'q_4',
+    title: 'Värme & Kyla',
+    description: 'Hantering av undercentraler och termostater för optimalt inneklimat.',
+    progress: 0,
+    questions: []
   }
 ];
 

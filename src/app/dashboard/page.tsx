@@ -3,7 +3,7 @@
 import { mockProperties, mockQuizzes, mockUser } from '@/lib/mock-data';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Building2, GraduationCap, AlertTriangle, ChevronRight, FileText, CheckCircle2 } from 'lucide-react';
+import { Building2, GraduationCap, AlertTriangle, ChevronRight, FileText, CheckCircle2, BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -15,8 +15,8 @@ export default function DashboardPage() {
       {/* Välkomstsektion */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
-          <h1 className="text-4xl font-headline font-bold text-primary">Välkommen tillbaka, {mockUser.name.split(' ')[0]}</h1>
-          <p className="text-lg text-muted-foreground mt-1">Här är en översikt av dina fastigheter och aktuella uppgifter.</p>
+          <h1 className="text-4xl font-headline font-bold text-primary tracking-tight">Välkommen tillbaka, {mockUser.name.split(' ')[0]}</h1>
+          <p className="text-lg text-muted-foreground mt-1">Här är en översikt av dina fastigheter och aktuella utbildningar.</p>
         </div>
         <Button 
           asChild 
@@ -31,45 +31,7 @@ export default function DashboardPage() {
       {/* Kritiska Notiser */}
       <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-xl flex items-center gap-4 text-destructive">
         <AlertTriangle className="h-6 w-6 shrink-0" />
-        <p className="font-semibold">Du har 2 brådskande ärenden i Kopparholmen som kräver åtgärd.</p>
-      </div>
-
-      {/* Översiktskort */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Link href="/dashboard/properties">
-          <Card className="hover:shadow-md transition-all cursor-pointer border-none ring-1 ring-border group">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground group-hover:text-primary">Assignerade Fastigheter</CardTitle>
-              <Building2 className="h-5 w-5 text-accent" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-primary">{assignedProps.length}</div>
-              <p className="text-xs text-muted-foreground mt-1">Aktiva bevakningar</p>
-            </CardContent>
-          </Card>
-        </Link>
-        <Link href="/dashboard/quizzes">
-          <Card className="hover:shadow-md transition-all cursor-pointer border-none ring-1 ring-border group">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground group-hover:text-primary">Genomförda Utbildningar</CardTitle>
-              <GraduationCap className="h-5 w-5 text-accent" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-primary">12</div>
-              <p className="text-xs text-muted-foreground mt-1">3 återstår för certifiering</p>
-            </CardContent>
-          </Card>
-        </Link>
-        <Card className="border-none ring-1 ring-border">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Aktiva Ärenden</CardTitle>
-            <AlertTriangle className="h-5 w-5 text-destructive" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-primary">4</div>
-            <p className="text-xs text-destructive font-medium mt-1">2 brådskande prioritet</p>
-          </CardContent>
-        </Card>
+        <p className="font-semibold text-sm">Du har 2 brådskande ärenden i Kopparholmen som kräver åtgärd.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
@@ -123,7 +85,13 @@ export default function DashboardPage() {
         {/* Utbildningssektion */}
         <section className="space-y-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-headline font-bold text-primary">Rekommenderad Utbildning</h2>
+            <div className="flex flex-col">
+              <h2 className="text-2xl font-headline font-bold text-primary">Rekommenderad Utbildning</h2>
+              <div className="flex items-center gap-2 mt-1 text-accent font-medium text-sm">
+                <CheckCircle2 className="h-4 w-4" />
+                12 genomförda utbildningar totalt
+              </div>
+            </div>
             <Link href="/dashboard/quizzes" className="text-sm font-semibold text-accent hover:underline flex items-center gap-1">
               Alla kurser <ChevronRight className="h-4 w-4" />
             </Link>
@@ -131,30 +99,30 @@ export default function DashboardPage() {
           <div className="space-y-4">
             {mockQuizzes.map(quiz => (
               <Card key={quiz.id} className="border-none ring-1 ring-border border-l-4 border-l-accent overflow-hidden">
-                <CardHeader>
+                <CardHeader className="pb-4">
                   <div className="flex justify-between items-start">
                     <div>
                       <CardTitle className="text-xl text-primary">{quiz.title}</CardTitle>
-                      <CardDescription className="mt-1">{quiz.description}</CardDescription>
+                      <CardDescription className="mt-1 text-sm">{quiz.description}</CardDescription>
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent className="flex justify-between items-center bg-muted/30 p-4">
+                <CardContent className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-muted/30 p-4 gap-4">
                   <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground uppercase font-bold tracking-wider">
                       <FileText className="h-4 w-4" />
-                      {quiz.questions.length} frågor
+                      {quiz.questions.length > 0 ? `${quiz.questions.length} frågor` : "Info-material"}
                     </div>
-                    {quiz.progress !== undefined && (
-                      <div className="flex items-center gap-1 text-sm text-accent font-medium">
-                        <CheckCircle2 className="h-4 w-4" />
-                        {quiz.progress}% klart
-                      </div>
-                    )}
                   </div>
-                  <Button variant="default" size="sm" asChild className="bg-primary hover:bg-primary/90">
-                    <Link href={`/dashboard/quizzes/${quiz.id}`}>Starta Quiz</Link>
-                  </Button>
+                  <div className="flex gap-2 w-full sm:w-auto">
+                    <Button variant="outline" size="sm" className="flex-1 sm:flex-none gap-2 text-primary border-primary/20 hover:bg-primary/5">
+                      <BookOpen className="h-4 w-4" />
+                      Allt om brand
+                    </Button>
+                    <Button variant="default" size="sm" asChild className="flex-1 sm:flex-none bg-primary hover:bg-primary/90 text-white font-bold">
+                      <Link href={`/dashboard/quizzes/${quiz.id}`}>Starta Quiz</Link>
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
             ))}

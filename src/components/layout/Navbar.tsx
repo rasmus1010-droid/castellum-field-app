@@ -2,10 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, LogOut, Search, User } from 'lucide-react';
+import { Menu, LogOut, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { Input } from '@/components/ui/input';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
@@ -56,14 +55,6 @@ export function Navbar({ role = 'User' }: { role?: string }) {
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="hidden md:flex relative w-48 lg:w-64">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder="Sök..." 
-              className="pl-9 h-9 bg-muted/50 border-none focus-visible:ring-primary"
-            />
-          </div>
-
           <div className="lg:hidden">
             <Sheet>
               <SheetTrigger asChild>
