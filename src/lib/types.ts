@@ -1,4 +1,3 @@
-
 export type Role = 'Admin' | 'User';
 
 export interface UserProfile {
@@ -11,8 +10,8 @@ export interface UserProfile {
 
 export interface Hotspot {
   id: string;
-  x: number; // Percentage 0-100
-  y: number; // Percentage 0-100
+  x: number;
+  y: number;
   title: string;
   description: string;
   category: 'Klimatskalet' | 'El' | 'Värme' | 'Ventilation';
@@ -31,6 +30,7 @@ export interface Property {
   address: string;
   thumbnail: string;
   floorPlans: FloorPlan[];
+  activeTasks?: number;
 }
 
 export interface QuizQuestion {
@@ -45,11 +45,28 @@ export interface Quiz {
   title: string;
   description: string;
   questions: QuizQuestion[];
+  progress?: number;
 }
 
-export interface TechnicalDocumentation {
+export interface TechnicalInstallation {
   id: string;
   title: string;
-  content: string; // Markdown
   category: string;
+  content: string;
+}
+
+export interface CommonFault {
+  id: string;
+  title: string;
+  category: string;
+  guide: string;
+}
+
+export interface Contact {
+  id: string;
+  name: string;
+  role: string;
+  phone: string;
+  email: string;
+  propertyId?: string;
 }
