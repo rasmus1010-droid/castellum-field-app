@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -6,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Search, Edit2, Trash2, ArrowLeft, ExternalLink } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, ArrowLeft } from 'lucide-react';
 import { mockUEContactLists } from '@/lib/mock-data';
 import Link from 'next/link';
 
@@ -22,8 +23,10 @@ export default function AdminUEContacts() {
           </Button>
           <h1 className="text-3xl font-headline font-bold text-primary">Kontaktuppgifter UE</h1>
         </div>
-        <Button className="bg-accent">
-          <Plus className="mr-2 h-4 w-4" /> Skapa Ny UE-Lista
+        <Button className="bg-accent" asChild>
+          <Link href="/admin/ue-contacts/new">
+            <Plus className="mr-2 h-4 w-4" /> Skapa Ny UE-Lista
+          </Link>
         </Button>
       </div>
 
@@ -51,8 +54,8 @@ export default function AdminUEContacts() {
 
         <div className="md:col-span-3 space-y-6">
           {lists.map(list => (
-            <Card key={list.id} className="overflow-hidden">
-              <CardHeader className="bg-primary text-white flex flex-row items-center justify-between">
+            <Card key={list.id} className="overflow-hidden shadow-md">
+              <CardHeader className="bg-[#12332e] text-white flex flex-row items-center justify-between">
                 <div>
                   <CardTitle className="text-xl">{list.name}</CardTitle>
                   <CardDescription className="text-white/70">
@@ -60,24 +63,24 @@ export default function AdminUEContacts() {
                   </CardDescription>
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="secondary" size="sm"><Edit2 className="h-4 w-4" /></Button>
+                  <Button variant="secondary" size="sm" className="bg-white/10 hover:bg-white/20 border-none text-white"><Edit2 className="h-4 w-4" /></Button>
                   <Button variant="destructive" size="sm"><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </CardHeader>
               <CardContent className="p-0">
                 <Table>
                   <TableHeader>
-                    <TableRow>
-                      <TableHead>Tjänst</TableHead>
-                      <TableHead>Företag</TableHead>
-                      <TableHead>Telefon</TableHead>
-                      <TableHead>E-post</TableHead>
+                    <TableRow className="bg-muted/50">
+                      <TableHead className="font-bold">Tjänst</TableHead>
+                      <TableHead className="font-bold">Företag</TableHead>
+                      <TableHead className="font-bold">Telefon</TableHead>
+                      <TableHead className="font-bold">E-post</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {list.contacts.map(contact => (
-                      <TableRow key={contact.id}>
-                        <TableCell className="font-bold">{contact.service}</TableCell>
+                      <TableRow key={contact.id} className="hover:bg-accent/5">
+                        <TableCell className="font-bold text-primary">{contact.service}</TableCell>
                         <TableCell>{contact.company}</TableCell>
                         <TableCell>{contact.phone}</TableCell>
                         <TableCell>{contact.email}</TableCell>
