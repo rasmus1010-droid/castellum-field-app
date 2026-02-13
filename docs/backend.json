@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -32,6 +33,7 @@
         "district": { "type": "string" },
         "thumbnail": { "type": "string" },
         "ueContactListId": { "type": "string" },
+        "notes": { "type": "string", "description": "Korta kommentarer/övrig information om fastigheten." },
         "floorPlanFiles": { 
           "type": "array", 
           "items": { 
@@ -76,8 +78,7 @@
         "district": { "type": "string" },
         "propertyId": { "type": "string" },
         "contacts": {
-          "type": "array",
-          "items": {
+          "array": {
             "type": "object",
             "properties": {
               "id": { "type": "string" },

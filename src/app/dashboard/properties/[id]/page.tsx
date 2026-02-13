@@ -2,21 +2,22 @@
 "use client";
 
 import { useParams, useRouter } from 'next/navigation';
-import { FloorPlanViewer } from '@/components/properties/FloorPlanViewer';
+import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ArrowLeft, MapPin, Building, Info, FileText, Phone, User, ExternalLink, Loader2 } from 'lucide-react';
+import { ArrowLeft, MapPin, Building, Info, FileText, Phone, User, ExternalLink, Loader2, Search, Mail } from 'lucide-react';
 import { useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { doc, collection } from 'firebase/firestore';
-import Link from 'next/link';
 import Image from 'next/image';
 
 export default function PropertyDetailPage() {
   const { id } = useParams();
   const router = useRouter();
   const db = useFirestore();
+  const [colleagueSearch, setColleagueSearch] = useState('');
 
   const propertyRef = useMemoFirebase(() => (db && id) ? doc(db, 'properties', id as string) : null, [db, id]);
   const { data: property, isLoading: isPropertyLoading } = useDoc(propertyRef);
@@ -39,6 +40,11 @@ export default function PropertyDetailPage() {
     if (!empId || !allUsers) return 'Ej angiven';
     return allUsers.find(e => e.id === empId)?.name || 'Ej angiven';
   };
+
+  const filteredColleagues = allUsers?.filter(u => 
+    u.name?.toLowerCase().includes(colleagueSearch.toLowerCase()) ||
+    u.position?.toLowerCase().includes(colleagueSearch.toLowerCase())
+  ) || [];
 
   return (
     <div className="space-y-6">
@@ -100,60 +106,38 @@ export default function PropertyDetailPage() {
               </div>
             </CardContent>
           </Card>
-
-          <Card className="border-none shadow-lg">
-            <CardHeader>
-              <CardTitle className="text-xl">Dokumentation</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {property.floorPlanFiles?.length > 0 ? property.floorPlanFiles.map((f: any, i: number) => (
-                <Button key={i} variant="outline" className="w-full justify-start gap-2 h-12 truncate" asChild>
-                  <a href={f.url} target="_blank" rel="noopener noreferrer">
-                    <FileText className="h-4 w-4 text-accent" />
-                    {f.name}
-                  </a>
-                </Button>
-              )) : (
-                <Button variant="outline" className="w-full justify-start gap-2 h-12 opacity-50 cursor-not-allowed">
-                  <FileText className="h-4 w-4" />
-                  Inga ritningar uppladdade
-                </Button>
-              )}
-              
-              {property.otherDocsFiles?.length > 0 ? property.otherDocsFiles.map((f: any, i: number) => (
-                <Button key={i} variant="outline" className="w-full justify-start gap-2 h-12 truncate" asChild>
-                  <a href={f.url} target="_blank" rel="noopener noreferrer">
-                    <FileText className="h-4 w-4 text-accent" />
-                    {f.name}
-                  </a>
-                </Button>
-              )) : (
-                <Button variant="outline" className="w-full justify-start gap-2 h-12 opacity-50 cursor-not-allowed">
-                  <FileText className="h-4 w-4" />
-                  Inga övriga dokument
-                </Button>
-              )}
-            </CardContent>
-          </Card>
         </div>
 
-        {/* Höger kolumn: Ritningar & UE-kontakter */}
+        {/* Höger kolumn: Ritningar, UE, Kollegor, Jour, Övrigt */}
         <div className="lg:col-span-2 space-y-6">
-          <Tabs defaultValue="floorplans" className="w-full">
-            <TabsList className="bg-muted p-1">
-              <TabsTrigger value="floorplans">Ritningar & Hotspots</TabsTrigger>
-              <TabsTrigger value="ue">Kontaktuppgifter UE</TabsTrigger>
+          <Tabs defaultValue="ritningar" className="w-full">
+            <TabsList className="bg-muted p-1 flex flex-wrap h-auto">
+              <TabsTrigger value="ritningar" className="flex-1">Ritningar</TabsTrigger>
+              <TabsTrigger value="ue" className="flex-1">UE-kontakter</TabsTrigger>
+              <TabsTrigger value="colleagues" className="flex-1">Kollegor</TabsTrigger>
+              <TabsTrigger value="emergency" className="flex-1">Jourinstruktioner</TabsTrigger>
+              <TabsTrigger value="notes" className="flex-1">Övrigt</TabsTrigger>
             </TabsList>
             
-            <TabsContent value="floorplans" className="mt-4">
+            <TabsContent value="ritningar" className="mt-4">
               <Card className="border-none shadow-lg">
-                <CardContent className="pt-6">
-                  {property.floorPlans?.length > 0 ? (
-                    <FloorPlanViewer plan={property.floorPlans[0]} />
+                <CardHeader>
+                  <CardTitle className="text-lg">Fastighetsritningar</CardTitle>
+                  <CardDescription>Nedladdningsbara planritningar och dokument.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {property.floorPlanFiles && property.floorPlanFiles.length > 0 ? (
+                    property.floorPlanFiles.map((f: any, i: number) => (
+                      <Button key={i} variant="outline" className="w-full justify-start gap-2 h-12 truncate" asChild>
+                        <a href={f.url} target="_blank" rel="noopener noreferrer">
+                          <FileText className="h-4 w-4 text-accent" />
+                          {f.name}
+                        </a>
+                      </Button>
+                    ))
                   ) : (
-                    <div className="p-12 text-center border-2 border-dashed rounded-xl">
-                      <Building className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                      <p className="text-muted-foreground">Inga interaktiva ritningar tillgängliga för denna fastighet.</p>
+                    <div className="p-8 text-center text-muted-foreground border-2 border-dashed rounded-xl">
+                      Inga ritningar uppladdade.
                     </div>
                   )}
                 </CardContent>
@@ -162,7 +146,7 @@ export default function PropertyDetailPage() {
             
             <TabsContent value="ue" className="mt-4">
               <Card className="border-none shadow-lg overflow-hidden">
-                <CardHeader className="bg-[#12332e] text-white">
+                <CardHeader className="bg-primary text-white">
                   <CardTitle className="flex items-center gap-2">
                     <Phone className="h-5 w-5" />
                     Underentreprenörer
@@ -201,8 +185,137 @@ export default function PropertyDetailPage() {
                 </CardContent>
               </Card>
             </TabsContent>
+
+            <TabsContent value="colleagues" className="mt-4">
+              <Card className="border-none shadow-lg">
+                <CardHeader>
+                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                      <CardTitle>Kontaktuppgifter kollegan</CardTitle>
+                      <CardDescription>Sök efter kontaktuppgifter till Castellums medarbetare.</CardDescription>
+                    </div>
+                    <div className="relative w-full md:w-64">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input 
+                        placeholder="Sök kollega..." 
+                        className="pl-9" 
+                        value={colleagueSearch}
+                        onChange={(e) => setColleagueSearch(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <ScrollArea className="h-[400px]">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/50">
+                          <TableHead>Namn</TableHead>
+                          <TableHead>Roll</TableHead>
+                          <TableHead>Mobil</TableHead>
+                          <TableHead>E-post</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {filteredColleagues.sort((a, b) => a.name.localeCompare(b.name)).map((col) => (
+                          <TableRow key={col.id} className="hover:bg-accent/5">
+                            <TableCell className="font-bold text-primary">{col.name}</TableCell>
+                            <TableCell className="text-xs">{col.position || col.role}</TableCell>
+                            <TableCell className="text-sm">{col.mobile || col.phone || '-'}</TableCell>
+                            <TableCell>
+                              <a href={`mailto:${col.email}`} className="text-accent hover:underline flex items-center gap-1">
+                                <Mail className="h-3 w-3" />
+                                <span className="text-xs truncate max-w-[120px]">{col.email}</span>
+                              </a>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </ScrollArea>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="emergency" className="mt-4">
+              <Card className="border-none shadow-lg">
+                <CardHeader>
+                  <CardTitle>Jourinstruktioner</CardTitle>
+                  <CardDescription>Viktiga dokument för jour och akuta händelser.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {property.otherDocsFiles && property.otherDocsFiles.length > 0 ? (
+                    property.otherDocsFiles.map((f: any, i: number) => (
+                      <Button key={i} variant="outline" className="w-full justify-start gap-2 h-12 truncate" asChild>
+                        <a href={f.url} target="_blank" rel="noopener noreferrer">
+                          <FileText className="h-4 w-4 text-destructive" />
+                          {f.name}
+                        </a>
+                      </Button>
+                    ))
+                  ) : (
+                    <div className="p-8 text-center text-muted-foreground border-2 border-dashed rounded-xl">
+                      Inga jourinstruktioner uppladdade.
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="notes" className="mt-4">
+              <Card className="border-none shadow-lg">
+                <CardHeader>
+                  <CardTitle>Övrigt</CardTitle>
+                  <CardDescription>Korta kommentarer och övrig information om fastigheten.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="p-6 bg-muted rounded-xl min-h-[100px] text-muted-foreground">
+                    {property.notes ? (
+                      <p className="whitespace-pre-wrap">{property.notes}</p>
+                    ) : (
+                      <p className="italic">Ingen övrig information angiven för denna fastighet.</p>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
           </Tabs>
         </div>
+      </div>
+
+      {/* Dokumentation längst ned */}
+      <div className="pt-8">
+        <Card className="border-none shadow-lg">
+          <CardHeader>
+            <CardTitle className="text-xl">Samlad Dokumentation</CardTitle>
+            <CardDescription>Alla filer kopplade till {property.name}.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[...(property.floorPlanFiles || []), ...(property.otherDocsFiles || [])].map((f: any, i: number) => (
+                <a 
+                  key={i} 
+                  href={f.url} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 p-4 border rounded-xl hover:bg-muted transition-colors group"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-primary/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                    <FileText className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-bold truncate">{f.name}</div>
+                    <div className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Ladda ner</div>
+                  </div>
+                  <ExternalLink className="h-4 w-4 text-muted-foreground" />
+                </a>
+              ))}
+              {(!property.floorPlanFiles?.length && !property.otherDocsFiles?.length) && (
+                <p className="col-span-full text-center py-8 text-muted-foreground italic">Ingen dokumentation tillgänglig.</p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

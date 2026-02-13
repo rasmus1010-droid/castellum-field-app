@@ -68,6 +68,7 @@ export interface Property {
   businessArea: string;
   district: string;
   thumbnail: string;
+  notes?: string;
   personnel: {
     propertyManager?: string; // Fastighetsansvarig
     technicalManager?: string; // Teknisk förvaltare
