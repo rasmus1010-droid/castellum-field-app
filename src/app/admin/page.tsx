@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -5,13 +6,22 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { adminGenerateQuizQuestions } from '@/ai/flows/admin-generate-quiz-questions';
-import { Building2, Users, GraduationCap, Sparkles, Loader2, CheckCircle2, Phone } from 'lucide-react';
+import { Building2, Users, GraduationCap, Sparkles, Loader2, CheckCircle2, Phone, Database } from 'lucide-react';
+import { mockProperties } from '@/lib/mock-data';
+import { useFirestore, useUser } from '@/firebase';
+import { doc, setDoc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
 export default function AdminDashboard() {
   const [docContent, setDocContent] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isSeeding, setIsSeeding] = useState(false);
   const [generatedQuestions, setGeneratedQuestions] = useState<any[]>([]);
+  
+  const db = useFirestore();
+  const { user, isUserLoading } = useUser();
+  const { toast } = useToast();
 
   const handleGenerateAI = async () => {
     if (!docContent.trim()) return;
@@ -30,6 +40,33 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleSeedProperties = async () => {
+    if (!db || !user) return;
+    setIsSeeding(true);
+    try {
+      for (const prop of mockProperties) {
+        await setDoc(doc(db, 'properties', prop.id), {
+          ...prop,
+          updatedAt: new Date().toISOString(),
+          createdBy: user.uid
+        }, { merge: true });
+      }
+      toast({
+        title: "Fastigheter tillagda!",
+        description: `${mockProperties.length} fastigheter har importerats till databasen.`,
+      });
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Ett fel uppstod",
+        description: "Kunde inte importera fastigheter.",
+      });
+    } finally {
+      setIsSeeding(false);
+    }
+  };
+
   return (
     <div className="space-y-8">
       <div className="flex justify-between items-center">
@@ -37,6 +74,15 @@ export default function AdminDashboard() {
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Systemadministration</h1>
           <p className="text-muted-foreground">Hantera fastigheter, personal och underentreprenörer.</p>
         </div>
+        <Button 
+          variant="outline" 
+          onClick={handleSeedProperties} 
+          disabled={isSeeding || isUserLoading}
+          className="gap-2 border-accent text-accent hover:bg-accent/5"
+        >
+          {isSeeding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
+          Seed Fastigheter ({mockProperties.length})
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -45,7 +91,7 @@ export default function AdminDashboard() {
             <CardHeader>
               <Building2 className="h-8 w-8 text-primary mb-2" />
               <CardTitle>Fastigheter</CardTitle>
-              <CardDescription>Lägg till nya byggnader och ladda upp ritningar.</CardDescription>
+              <CardDescription>Hantera fastighetsregistret och adresser.</CardDescription>
             </CardHeader>
           </Link>
         </Card>

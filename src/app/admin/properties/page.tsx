@@ -28,7 +28,8 @@ export default function AdminPropertiesList() {
   const filteredProperties = properties?.filter(p => 
     p.name.toLowerCase().includes(filterText.toLowerCase()) ||
     p.address.toLowerCase().includes(filterText.toLowerCase()) ||
-    p.businessArea.toLowerCase().includes(filterText.toLowerCase())
+    p.businessArea.toLowerCase().includes(filterText.toLowerCase()) ||
+    p.city.toLowerCase().includes(filterText.toLowerCase())
   ) || [];
 
   const isLoading = isUserLoading || isCollectionLoading;
@@ -55,7 +56,7 @@ export default function AdminPropertiesList() {
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input 
-                placeholder="Sök på namn, adress eller område..." 
+                placeholder="Sök på namn, adress, område eller stad..." 
                 className="pl-9"
                 value={filterText}
                 onChange={(e) => setFilterText(e.target.value)}
@@ -70,7 +71,7 @@ export default function AdminPropertiesList() {
             </div>
           ) : filteredProperties.length === 0 ? (
             <div className="text-center py-12 border-2 border-dashed rounded-xl text-muted-foreground">
-              {filterText ? "Inga matchande fastigheter hittades." : "Inga fastigheter hittades. Lägg till en ny för att komma igång."}
+              {filterText ? "Inga matchande fastigheter hittades." : "Inga fastigheter hittades. Lägg till en ny eller använd Seed-knappen på Dashboarden."}
             </div>
           ) : (
             <Table>
@@ -78,26 +79,26 @@ export default function AdminPropertiesList() {
                 <TableRow>
                   <TableHead>Fastighetsbeteckning</TableHead>
                   <TableHead>Adress</TableHead>
-                  <TableHead>Affärsområde</TableHead>
                   <TableHead>Stad</TableHead>
+                  <TableHead>Affärsområde</TableHead>
                   <TableHead className="text-right">Åtgärder</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredProperties.map((prop) => (
+                {filteredProperties.sort((a, b) => a.name.localeCompare(b.name)).map((prop) => (
                   <TableRow key={prop.id} className="hover:bg-muted/50">
                     <TableCell className="font-bold text-primary">{prop.name}</TableCell>
-                    <TableCell>{prop.address}</TableCell>
-                    <TableCell>{prop.businessArea}</TableCell>
-                    <TableCell>{prop.city}</TableCell>
+                    <TableCell className="text-sm">{prop.address}</TableCell>
+                    <TableCell className="text-sm">{prop.city}</TableCell>
+                    <TableCell className="text-sm">{prop.businessArea}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="icon" asChild>
+                        <Button variant="ghost" size="icon" asChild title="Redigera">
                           <Link href={`/admin/properties/${prop.id}/edit`}>
                             <Edit2 className="h-4 w-4 text-muted-foreground" />
                           </Link>
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(prop.id)}>
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete(prop.id)} title="Ta bort">
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
