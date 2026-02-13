@@ -3,8 +3,8 @@
   "placeholderImages": [
     {
       "id": "castellum-logo",
-      "description": "Castellum Ct Logo",
-      "imageUrl": "https://picsum.photos/seed/castellum-logo/200/200",
+      "description": "Castellum Logo",
+      "imageUrl": "https://picsum.photos/seed/castellum-brand/300/100",
       "imageHint": "company logo"
     },
     {

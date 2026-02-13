@@ -17,7 +17,8 @@ export default function LandingPage() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  const logoImage = PlaceHolderImages.find(img => img.id === 'castellum-logo');
+  // Hämtar logotyp-inställningar från placeholder-filen
+  const logoConfig = PlaceHolderImages.find(img => img.id === 'castellum-logo');
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,27 +36,28 @@ export default function LandingPage() {
     <div className="min-h-screen bg-background flex flex-col">
       <header className="container mx-auto py-8 px-4 flex justify-between items-center">
         <div className="flex items-center gap-3">
-          {logoImage && (
+          {logoConfig && (
             <Image 
-              src={logoImage.imageUrl} 
-              alt="Castellum" 
-              width={40} 
+              src={logoConfig.imageUrl} 
+              alt="Castellum Logo" 
+              width={120} 
               height={40} 
-              className="rounded-sm object-contain"
-              data-ai-hint={logoImage.imageHint}
+              className="object-contain"
+              priority
+              data-ai-hint={logoConfig.imageHint}
             />
           )}
-          <span className="font-headline font-bold text-2xl text-primary tracking-tighter uppercase">DRIFTKARTAN</span>
+          <span className="font-headline font-bold text-2xl text-primary tracking-tighter uppercase ml-2">DRIFTKARTAN</span>
         </div>
       </header>
 
       <main className="flex-1 flex items-center justify-center p-4">
         <div className="grid md:grid-cols-2 gap-12 max-w-5xl items-center">
           <div className="space-y-6">
-            <h1 className="text-5xl font-headline font-bold text-primary leading-tight">
+            <h1 className="text-5xl font-headline font-bold text-foreground leading-tight">
               Teknisk precision i din <span className="text-primary">fastighetsdrift.</span>
             </h1>
-            <p className="text-xl text-muted-foreground">
+            <p className="text-xl text-muted-foreground leading-relaxed">
               Driftkartan är Castellums portal för teknisk dokumentation, interaktiva ritningar och utbildning för medarbetare.
             </p>
           </div>
@@ -83,7 +85,7 @@ export default function LandingPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="password" className="text-primary font-semibold">Lösenord</Label>
-                    <a href="#" className="text-xs text-destructive hover:underline font-medium">Glömt lösenord?</a>
+                    <a href="#" className="text-xs text-destructive hover:underline font-bold">Glömt lösenord?</a>
                   </div>
                   <Input 
                     id="password" 
