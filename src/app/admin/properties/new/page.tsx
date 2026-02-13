@@ -13,6 +13,7 @@ import { ArrowLeft, Save, FileText, Upload, Loader2, Search, Check, ChevronsUpDo
 import { collection } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
 export default function AdminAddProperty() {
@@ -161,12 +162,17 @@ export default function AdminAddProperty() {
                       <Button
                         variant="outline"
                         role="combobox"
-                        className="w-full justify-between font-normal text-muted-foreground"
+                        className={cn(
+                          "w-full justify-between font-normal text-left px-3",
+                          !formData.personnel[role.key] && "text-muted-foreground"
+                        )}
                       >
-                        {formData.personnel[role.key]
-                          ? sortedUsers.find((user) => user.id === formData.personnel[role.key])?.name
-                          : "Välj person..."}
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        <span className="truncate">
+                          {formData.personnel[role.key]
+                            ? sortedUsers.find((user) => user.id === formData.personnel[role.key])?.name
+                            : "Välj person..."}
+                        </span>
+                        <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-[400px] p-0" align="start">
