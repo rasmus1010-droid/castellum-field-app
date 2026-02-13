@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -8,6 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import Image from 'next/image';
+
+// Försök importera logotypen direkt från src/app/lib
+// Om filen inte finns vid build-time kan detta behöva justeras
+import loggaImg from './lib/logga.png';
 
 export default function LandingPage() {
   const [email, setEmail] = useState('');
@@ -31,14 +35,12 @@ export default function LandingPage() {
     <div className="min-h-screen bg-background flex flex-col">
       <header className="container mx-auto py-8 px-4 flex justify-between items-center">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 flex-shrink-0">
-            <img 
-              src="/logga.png" 
-              alt="Logo" 
-              className="w-full h-full object-contain"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none';
-              }}
+          <div className="w-8 h-8 flex-shrink-0 relative">
+            <Image 
+              src={loggaImg}
+              alt="Castellum Logo" 
+              fill
+              className="object-contain"
             />
           </div>
           <span className="font-headline font-bold text-2xl text-primary tracking-tighter uppercase">DRIFTKARTAN</span>
