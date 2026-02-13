@@ -33,10 +33,9 @@ export default function LandingPage() {
           <div className="w-8 h-8 flex-shrink-0">
             <img 
               src="/logga.png" 
-              alt="Castellum Logotyp" 
+              alt="Logo" 
               className="w-full h-full object-contain"
               onError={(e) => {
-                // Fallback om bilden inte hittas
                 e.currentTarget.style.display = 'none';
               }}
             />
