@@ -1,8 +1,8 @@
 "use client";
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Menu, LogOut, User, Building2, Users, GraduationCap, Phone, Info, HelpCircle } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Menu, LogOut, User, Building2, Users, GraduationCap, Phone, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -12,12 +12,19 @@ import Image from 'next/image';
 const navItems = [
   { href: '/dashboard/properties', label: 'Mina Fastigheter' },
   { href: '/dashboard/installations', label: 'Tekniska Installationer' },
+  { href: '/dashboard/ue-contacts', label: 'Kontaktuppgifter' },
   { href: '/dashboard/faults', label: 'Vanliga Felanmälningar' },
   { href: '/dashboard/quizzes', label: 'Quiz' },
 ];
 
 export function Navbar({ role = 'User' }: { role?: string }) {
   const pathname = usePathname();
+  const router = useRouter();
+
+  const handleLogout = () => {
+    // I en riktig app skulle vi anropa Firebase Auth signOut här
+    router.push('/');
+  };
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b bg-white shadow-sm">
@@ -74,10 +81,11 @@ export function Navbar({ role = 'User' }: { role?: string }) {
                   ))}
                   {role === 'Admin' && (
                     <div className="pt-4 space-y-2">
-                      <p className="text-xs font-bold text-muted-foreground uppercase px-2">Admin</p>
-                      <Link href="/admin/properties" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Building2 className="h-4 w-4" /> Fastigheter</Link>
-                      <Link href="/admin/ue-contacts" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Phone className="h-4 w-4" /> UE-Kontakter</Link>
-                      <Link href="/admin/users" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Users className="h-4 w-4" /> Personal</Link>
+                      <p className="text-xs font-bold text-muted-foreground uppercase px-2">Systemadministration</p>
+                      <Link href="/admin/properties" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Building2 className="h-4 w-4" /> Hantera Fastigheter</Link>
+                      <Link href="/admin/users" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Users className="h-4 w-4" /> Hantera Användare</Link>
+                      <Link href="/admin/ue-contacts" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Phone className="h-4 w-4" /> Kontaktuppgifter UE</Link>
+                      <Link href="/admin/quizzes" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><GraduationCap className="h-4 w-4" /> Hantera Quiz</Link>
                     </div>
                   )}
                 </div>
@@ -87,7 +95,7 @@ export function Navbar({ role = 'User' }: { role?: string }) {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative h-9 w-9 rounded-full bg-muted">
+              <Button variant="ghost" className="relative h-9 w-9 rounded-full bg-muted overflow-hidden">
                 <User className="h-5 w-5 text-primary" />
               </Button>
             </DropdownMenuTrigger>
@@ -101,7 +109,7 @@ export function Navbar({ role = 'User' }: { role?: string }) {
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-destructive">
+              <DropdownMenuItem className="text-destructive cursor-pointer" onClick={handleLogout}>
                 <LogOut className="mr-2 h-4 w-4" />
                 Logga ut
               </DropdownMenuItem>
