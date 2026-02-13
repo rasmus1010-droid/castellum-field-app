@@ -66,12 +66,12 @@ export function Navbar({ role = 'User' }: { role?: string }) {
     <nav className="sticky top-0 z-50 w-full border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60">
       <div className="container mx-auto px-4 flex h-16 items-center justify-between">
         <div className="flex items-center gap-8">
-          <Link href="/dashboard" className="flex items-center gap-3">
+          <Link href="/dashboard" className="flex items-center gap-4">
             {logoConfig && (
               <Image 
                 src={logoConfig.imageUrl} 
                 alt="Castellum Logo" 
-                width={32} 
+                width={120} 
                 height={32} 
                 className="object-contain"
               />

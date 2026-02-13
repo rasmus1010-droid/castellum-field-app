@@ -34,13 +34,13 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <header className="container mx-auto py-8 px-4 flex justify-between items-center">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           {logoConfig && (
             <Image 
               src={logoConfig.imageUrl} 
               alt="Castellum Logo" 
-              width={40} 
-              height={40} 
+              width={160} 
+              height={50} 
               className="object-contain"
               priority
             />
@@ -83,7 +83,7 @@ export default function LandingPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="password" className="text-primary font-semibold">Lösenord</Label>
-                    <a href="#" className="text-xs text-red-600 hover:underline font-bold">Glömt lösenord?</a>
+                    <a href="#" className="text-xs text-destructive hover:underline font-bold">Glömt lösenord?</a>
                   </div>
                   <Input 
                     id="password" 
