@@ -1,15 +1,15 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Save, FileText, Upload, Loader2 } from 'lucide-react';
-import { mockEmployees } from '@/lib/mock-data';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { ArrowLeft, Save, FileText, Upload, Loader2, Search, Check, ChevronsUpDown } from 'lucide-react';
 import { collection } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -23,6 +23,9 @@ export default function AdminAddProperty() {
 
   const ueQuery = useMemoFirebase(() => (db && user) ? collection(db, 'ue_contact_lists') : null, [db, user]);
   const { data: ueLists } = useCollection(ueQuery);
+
+  const usersQuery = useMemoFirebase(() => (db && user) ? collection(db, 'users') : null, [db, user]);
+  const { data: allUsers } = useCollection(usersQuery);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -40,13 +43,16 @@ export default function AdminAddProperty() {
     }
   });
 
+  const [searchTerms, setSearchTerms] = useState<Record<string, string>>({});
+
   useEffect(() => {
     if (!isUserLoading && !user) router.push('/');
   }, [user, isUserLoading, router]);
 
-  const getEmployeesByPosition = (pos: string) => {
-    return mockEmployees.filter(e => e.position === pos);
-  };
+  const sortedUsers = useMemo(() => {
+    if (!allUsers) return [];
+    return [...allUsers].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  }, [allUsers]);
 
   const handleSave = () => {
     if (!db || !user) return;
@@ -63,6 +69,14 @@ export default function AdminAddProperty() {
   };
 
   if (isUserLoading) return <div className="flex justify-center p-20"><Loader2 className="animate-spin" /></div>;
+
+  const roles = [
+    { label: 'Fastighetsansvarig', key: 'propertyManager' },
+    { label: 'Teknisk förvaltare', key: 'technicalManager' },
+    { label: 'Bitr. teknisk förvaltare', key: 'assistantTechnicalManager' },
+    { label: 'Kommersiell förvaltare', key: 'commercialManager' },
+    { label: 'Bitr. kommersiell förvaltare', key: 'assistantCommercialManager' }
+  ];
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-20">
@@ -118,16 +132,16 @@ export default function AdminAddProperty() {
             <CardContent>
               <div className="space-y-2">
                 <Label>Välj UE-lista</Label>
-                <Select onValueChange={(v) => setFormData({...formData, ueContactListId: v})}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Välj baserat på område/stadsdel" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ueLists?.map(list => (
-                      <SelectItem key={list.id} value={list.id}>{list.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <select 
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                  value={formData.ueContactListId}
+                  onChange={(e) => setFormData({...formData, ueContactListId: e.target.value})}
+                >
+                  <option value="">Välj baserat på område/stadsdel</option>
+                  {ueLists?.map(list => (
+                    <option key={list.id} value={list.id}>{list.name}</option>
+                  ))}
+                </select>
               </div>
             </CardContent>
           </Card>
@@ -139,25 +153,68 @@ export default function AdminAddProperty() {
               <CardTitle className="text-lg">Ansvarig Personal</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {[
-                { label: 'Fastighetsansvarig', key: 'propertyManager', pos: 'Fastighetsansvarig' },
-                { label: 'Teknisk förvaltare', key: 'technicalManager', pos: 'Teknisk förvaltare' },
-                { label: 'Bitr. teknisk förvaltare', key: 'assistantTechnicalManager', pos: 'Biträdande teknisk förvaltare' },
-                { label: 'Kommersiell förvaltare', key: 'commercialManager', pos: 'Kommersiell förvaltare' },
-                { label: 'Bitr. kommersiell förvaltare', key: 'assistantCommercialManager', pos: 'Biträdande kommersiell förvaltare' }
-              ].map((role) => (
+              {roles.map((role) => (
                 <div key={role.key} className="space-y-2">
                   <Label>{role.label}</Label>
-                  <Select onValueChange={(v) => setFormData({...formData, personnel: {...formData.personnel, [role.key]: v}})}>
-                    <SelectTrigger>
-                      <SelectValue placeholder={`Välj person`} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {getEmployeesByPosition(role.pos).map(emp => (
-                        <SelectItem key={emp.id} value={emp.id}>{emp.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        className="w-full justify-between font-normal text-muted-foreground"
+                      >
+                        {formData.personnel[role.key]
+                          ? sortedUsers.find((user) => user.id === formData.personnel[role.key])?.name
+                          : "Välj person..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[400px] p-0" align="start">
+                      <div className="flex items-center border-b px-3">
+                        <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+                        <Input
+                          placeholder="Sök namn..."
+                          className="border-0 focus-visible:ring-0"
+                          value={searchTerms[role.key] || ''}
+                          onChange={(e) => setSearchTerms({ ...searchTerms, [role.key]: e.target.value })}
+                        />
+                      </div>
+                      <ScrollArea className="h-64">
+                        <div className="p-1">
+                          <button
+                            className="w-full text-left px-2 py-1.5 text-sm hover:bg-accent rounded-sm flex items-center justify-between"
+                            onClick={() => {
+                              setFormData({
+                                ...formData,
+                                personnel: { ...formData.personnel, [role.key]: "" }
+                              });
+                            }}
+                          >
+                            <span>Ingen vald</span>
+                            {!formData.personnel[role.key] && <Check className="h-4 w-4" />}
+                          </button>
+                          {sortedUsers
+                            .filter(u => (u.name || '').toLowerCase().includes((searchTerms[role.key] || '').toLowerCase()))
+                            .map((u) => (
+                              <button
+                                key={u.id}
+                                className="w-full text-left px-2 py-1.5 text-sm hover:bg-accent rounded-sm flex items-center justify-between"
+                                onClick={() => {
+                                  setFormData({
+                                    ...formData,
+                                    personnel: { ...formData.personnel, [role.key]: u.id }
+                                  });
+                                  setSearchTerms({ ...searchTerms, [role.key]: '' });
+                                }}
+                              >
+                                <span>{u.name}</span>
+                                {formData.personnel[role.key] === u.id && <Check className="h-4 w-4 text-primary" />}
+                              </button>
+                            ))}
+                        </div>
+                      </ScrollArea>
+                    </PopoverContent>
+                  </Popover>
                 </div>
               ))}
             </CardContent>
