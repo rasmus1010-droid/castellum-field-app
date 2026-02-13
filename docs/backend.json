@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -32,6 +33,26 @@
         "district": { "type": "string" },
         "thumbnail": { "type": "string" },
         "ueContactListId": { "type": "string" },
+        "floorPlanFiles": { 
+          "type": "array", 
+          "items": { 
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "url": { "type": "string" }
+            }
+          }
+        },
+        "otherDocsFiles": { 
+          "type": "array", 
+          "items": { 
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "url": { "type": "string" }
+            }
+          }
+        },
         "personnel": {
           "type": "object",
           "properties": {

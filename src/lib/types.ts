@@ -1,3 +1,4 @@
+
 export type Role = 'Admin' | 'User';
 
 export type PersonnelPosition = 
@@ -54,6 +55,11 @@ export interface FloorPlan {
   hotspots: Hotspot[];
 }
 
+export interface PropertyFile {
+  name: string;
+  url: string;
+}
+
 export interface Property {
   id: string;
   name: string; // Fastighetsbeteckning
@@ -72,6 +78,8 @@ export interface Property {
   ueContactListId?: string;
   emergencyInstructionsUrl?: string;
   floorPlans: FloorPlan[];
+  floorPlanFiles?: PropertyFile[];
+  otherDocsFiles?: PropertyFile[];
 }
 
 export interface QuizQuestion {

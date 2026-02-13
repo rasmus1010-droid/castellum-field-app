@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { ArrowLeft, Save, FileText, Upload, Loader2, Search, Check, ChevronsUpDown } from 'lucide-react';
+import { ArrowLeft, Save, FileText, Upload, Loader2, Search, Check, ChevronsUpDown, X } from 'lucide-react';
 import { collection } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -35,6 +35,8 @@ export default function AdminAddProperty() {
     businessArea: '',
     district: '',
     ueContactListId: '',
+    floorPlanFiles: [] as any[],
+    otherDocsFiles: [] as any[],
     personnel: {
       propertyManager: '',
       technicalManager: '',
@@ -45,6 +47,9 @@ export default function AdminAddProperty() {
   });
 
   const [searchTerms, setSearchTerms] = useState<Record<string, string>>({});
+  
+  const floorPlanInputRef = useRef<HTMLInputElement>(null);
+  const otherDocsInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isUserLoading && !user) router.push('/');
@@ -67,6 +72,40 @@ export default function AdminAddProperty() {
     });
 
     router.push('/admin/properties');
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, type: 'floorPlan' | 'other') => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const newFile = {
+      name: file.name,
+      url: '#'
+    };
+
+    if (type === 'floorPlan') {
+      setFormData({
+        ...formData,
+        floorPlanFiles: [...formData.floorPlanFiles, newFile]
+      });
+    } else {
+      setFormData({
+        ...formData,
+        otherDocsFiles: [...formData.otherDocsFiles, newFile]
+      });
+    }
+  };
+
+  const removeFile = (index: number, type: 'floorPlan' | 'other') => {
+    if (type === 'floorPlan') {
+      const updated = [...formData.floorPlanFiles];
+      updated.splice(index, 1);
+      setFormData({ ...formData, floorPlanFiles: updated });
+    } else {
+      const updated = [...formData.otherDocsFiles];
+      updated.splice(index, 1);
+      setFormData({ ...formData, otherDocsFiles: updated });
+    }
   };
 
   if (isUserLoading) return <div className="flex justify-center p-20"><Loader2 className="animate-spin" /></div>;
@@ -128,21 +167,69 @@ export default function AdminAddProperty() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Kontaktuppgifter UE</CardTitle>
+              <CardTitle className="text-lg">Dokumentation</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                <Label>Välj UE-lista</Label>
-                <select 
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                  value={formData.ueContactListId}
-                  onChange={(e) => setFormData({...formData, ueContactListId: e.target.value})}
-                >
-                  <option value="">Välj baserat på område/stadsdel</option>
-                  {ueLists?.map(list => (
-                    <option key={list.id} value={list.id}>{list.name}</option>
+            <CardContent className="space-y-6">
+              <div className="space-y-3">
+                <Label className="font-bold text-primary">Planritningar</Label>
+                <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-3">
+                  <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
+                  <div className="text-xs text-muted-foreground">PDF, JPEG, PNG, Word</div>
+                  <input 
+                    type="file" 
+                    hidden 
+                    ref={floorPlanInputRef} 
+                    onChange={(e) => handleFileUpload(e, 'floorPlan')}
+                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                  />
+                  <Button size="sm" variant="outline" className="gap-2" onClick={() => floorPlanInputRef.current?.click()}>
+                    <Upload className="h-4 w-4" /> Välj filer
+                  </Button>
+                </div>
+                <div className="space-y-2">
+                  {formData.floorPlanFiles.map((file: any, i: number) => (
+                    <div key={i} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm">
+                      <div className="flex items-center gap-2 truncate">
+                        <FileText className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{file.name}</span>
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'floorPlan')}>
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
                   ))}
-                </select>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <Label className="font-bold text-primary">Övrigt / Jourinstruktioner</Label>
+                <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-3">
+                  <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
+                  <div className="text-xs text-muted-foreground">PDF, JPEG, PNG, Word</div>
+                  <input 
+                    type="file" 
+                    hidden 
+                    ref={otherDocsInputRef} 
+                    onChange={(e) => handleFileUpload(e, 'other')}
+                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                  />
+                  <Button size="sm" variant="outline" className="gap-2" onClick={() => otherDocsInputRef.current?.click()}>
+                    <Upload className="h-4 w-4" /> Välj filer
+                  </Button>
+                </div>
+                <div className="space-y-2">
+                  {formData.otherDocsFiles.map((file: any, i: number) => (
+                    <div key={i} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm">
+                      <div className="flex items-center gap-2 truncate">
+                        <FileText className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{file.name}</span>
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'other')}>
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -172,7 +259,7 @@ export default function AdminAddProperty() {
                             ? sortedUsers.find((user) => user.id === formData.personnel[role.key])?.name
                             : "Välj person..."}
                         </span>
-                        <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+                        <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50 ml-auto" />
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-[400px] p-0" align="start">
@@ -228,15 +315,21 @@ export default function AdminAddProperty() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Dokumentation</CardTitle>
+              <CardTitle className="text-lg">Kontaktuppgifter UE</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-2">
-                <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
-                <div className="text-sm font-medium">Planritningar (PDF)</div>
-                <Button size="sm" variant="outline" className="gap-2">
-                  <Upload className="h-4 w-4" /> Välj filer
-                </Button>
+            <CardContent>
+              <div className="space-y-2">
+                <Label>Välj UE-lista</Label>
+                <select 
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                  value={formData.ueContactListId}
+                  onChange={(e) => setFormData({...formData, ueContactListId: e.target.value})}
+                >
+                  <option value="">Välj baserat på område/stadsdel</option>
+                  {ueLists?.map(list => (
+                    <option key={list.id} value={list.id}>{list.name}</option>
+                  ))}
+                </select>
               </div>
             </CardContent>
           </Card>
