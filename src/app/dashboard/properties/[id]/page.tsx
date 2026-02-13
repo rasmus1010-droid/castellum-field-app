@@ -8,7 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ArrowLeft, MapPin, Building, Info, FileText, Phone, User, ExternalLink, Loader2, Search, Mail } from 'lucide-react';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { ArrowLeft, MapPin, Info, FileText, Phone, User, ExternalLink, Loader2, Search, Mail } from 'lucide-react';
 import { useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { doc, collection } from 'firebase/firestore';
 import Image from 'next/image';
@@ -43,7 +44,7 @@ export default function PropertyDetailPage() {
 
   const filteredColleagues = allUsers?.filter(u => 
     u.name?.toLowerCase().includes(colleagueSearch.toLowerCase()) ||
-    u.position?.toLowerCase().includes(colleagueSearch.toLowerCase())
+    u.businessArea?.toLowerCase().includes(colleagueSearch.toLowerCase())
   ) || [];
 
   return (
@@ -61,7 +62,6 @@ export default function PropertyDetailPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Vänster kolumn: Info & Personal */}
         <div className="space-y-6">
           <Card className="overflow-hidden border-none shadow-lg">
             <div className="h-48 relative bg-muted">
@@ -108,7 +108,6 @@ export default function PropertyDetailPage() {
           </Card>
         </div>
 
-        {/* Höger kolumn: Ritningar, UE, Kollegor, Jour, Övrigt */}
         <div className="lg:col-span-2 space-y-6">
           <Tabs defaultValue="ritningar" className="w-full">
             <TabsList className="bg-muted p-1 flex flex-wrap h-auto">
@@ -146,7 +145,7 @@ export default function PropertyDetailPage() {
             
             <TabsContent value="ue" className="mt-4">
               <Card className="border-none shadow-lg overflow-hidden">
-                <CardHeader className="bg-primary text-white">
+                <CardHeader className="bg-[#12332e] text-white">
                   <CardTitle className="flex items-center gap-2">
                     <Phone className="h-5 w-5" />
                     Underentreprenörer
@@ -211,16 +210,16 @@ export default function PropertyDetailPage() {
                       <TableHeader>
                         <TableRow className="bg-muted/50">
                           <TableHead>Namn</TableHead>
-                          <TableHead>Roll</TableHead>
+                          <TableHead>Område</TableHead>
                           <TableHead>Mobil</TableHead>
                           <TableHead>E-post</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {filteredColleagues.sort((a, b) => a.name.localeCompare(b.name)).map((col) => (
+                        {filteredColleagues.sort((a, b) => (a.name || '').localeCompare(b.name || '')).map((col) => (
                           <TableRow key={col.id} className="hover:bg-accent/5">
                             <TableCell className="font-bold text-primary">{col.name}</TableCell>
-                            <TableCell className="text-xs">{col.position || col.role}</TableCell>
+                            <TableCell className="text-xs">{col.businessArea || '-'}</TableCell>
                             <TableCell className="text-sm">{col.mobile || col.phone || '-'}</TableCell>
                             <TableCell>
                               <a href={`mailto:${col.email}`} className="text-accent hover:underline flex items-center gap-1">
@@ -283,7 +282,6 @@ export default function PropertyDetailPage() {
         </div>
       </div>
 
-      {/* Dokumentation längst ned */}
       <div className="pt-8">
         <Card className="border-none shadow-lg">
           <CardHeader>

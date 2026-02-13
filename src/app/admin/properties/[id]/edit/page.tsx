@@ -192,6 +192,76 @@ export default function AdminEditProperty() {
               />
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Dokumentation & Ritningar</CardTitle>
+              <CardDescription>Ladda upp och hantera filer för fastigheten.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 gap-6">
+                <div className="space-y-3">
+                  <Label className="font-bold text-primary">Planritningar (PDF, Word, JPEG, PNG)</Label>
+                  <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-3">
+                    <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
+                    <input 
+                      type="file" 
+                      hidden 
+                      ref={floorPlanInputRef} 
+                      onChange={(e) => handleFileUpload(e, 'floorPlan')}
+                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                    />
+                    <Button size="sm" variant="outline" className="gap-2" onClick={() => floorPlanInputRef.current?.click()}>
+                      <Upload className="h-4 w-4" /> Välj filer
+                    </Button>
+                  </div>
+                  <div className="space-y-2">
+                    {formData.floorPlanFiles.map((file: any, i: number) => (
+                      <div key={i} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm">
+                        <div className="flex items-center gap-2 truncate">
+                          <FileText className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{file.name}</span>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'floorPlan')}>
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <Label className="font-bold text-primary">Övrigt / Jourinstruktioner</Label>
+                  <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-3">
+                    <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
+                    <input 
+                      type="file" 
+                      hidden 
+                      ref={otherDocsInputRef} 
+                      onChange={(e) => handleFileUpload(e, 'other')}
+                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                    />
+                    <Button size="sm" variant="outline" className="gap-2" onClick={() => otherDocsInputRef.current?.click()}>
+                      <Upload className="h-4 w-4" /> Välj filer
+                    </Button>
+                  </div>
+                  <div className="space-y-2">
+                    {formData.otherDocsFiles.map((file: any, i: number) => (
+                      <div key={i} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm">
+                        <div className="flex items-center gap-2 truncate">
+                          <FileText className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{file.name}</span>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'other')}>
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </section>
 
         <section className="space-y-6">
@@ -294,77 +364,6 @@ export default function AdminEditProperty() {
           </Card>
         </section>
       </div>
-
-      {/* Dokumentation längst ned på adminsidan också */}
-      <Card className="mt-8">
-        <CardHeader>
-          <CardTitle className="text-lg">Dokumentation & Ritningar</CardTitle>
-          <CardDescription>Ladda upp och hantera filer för fastigheten.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="space-y-3">
-              <Label className="font-bold text-primary">Planritningar (PDF, Word, JPEG, PNG)</Label>
-              <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-3">
-                <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
-                <input 
-                  type="file" 
-                  hidden 
-                  ref={floorPlanInputRef} 
-                  onChange={(e) => handleFileUpload(e, 'floorPlan')}
-                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                />
-                <Button size="sm" variant="outline" className="gap-2" onClick={() => floorPlanInputRef.current?.click()}>
-                  <Upload className="h-4 w-4" /> Välj filer
-                </Button>
-              </div>
-              <div className="space-y-2">
-                {formData.floorPlanFiles.map((file: any, i: number) => (
-                  <div key={i} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm">
-                    <div className="flex items-center gap-2 truncate">
-                      <FileText className="h-4 w-4 shrink-0" />
-                      <span className="truncate">{file.name}</span>
-                    </div>
-                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'floorPlan')}>
-                      <X className="h-3 w-3" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <Label className="font-bold text-primary">Övrigt / Jourinstruktioner</Label>
-              <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-3">
-                <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
-                <input 
-                  type="file" 
-                  hidden 
-                  ref={otherDocsInputRef} 
-                  onChange={(e) => handleFileUpload(e, 'other')}
-                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                />
-                <Button size="sm" variant="outline" className="gap-2" onClick={() => otherDocsInputRef.current?.click()}>
-                  <Upload className="h-4 w-4" /> Välj filer
-                </Button>
-              </div>
-              <div className="space-y-2">
-                {formData.otherDocsFiles.map((file: any, i: number) => (
-                  <div key={i} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm">
-                    <div className="flex items-center gap-2 truncate">
-                      <FileText className="h-4 w-4 shrink-0" />
-                      <span className="truncate">{file.name}</span>
-                    </div>
-                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'other')}>
-                      <X className="h-3 w-3" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }
