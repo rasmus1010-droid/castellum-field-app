@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -5,9 +6,10 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/ca
 import { Button } from '@/components/ui/button';
 import { Building2, Users, GraduationCap, Loader2, Phone, Database, UserPlus } from 'lucide-react';
 import { mockProperties, mockEmployees } from '@/lib/mock-data';
-import { useFirestore, useUser } from '@/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
+import { doc, collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { addDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 
 export default function AdminDashboard() {
@@ -18,62 +20,60 @@ export default function AdminDashboard() {
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
 
-  const handleSeedProperties = async () => {
+  // Hämta admin-profilen för att säkerställa behörighet i UI
+  const profileRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
+  const { data: profile, isLoading: isProfileLoading } = useDoc(profileRef);
+
+  const handleSeedProperties = () => {
     if (!db || !user) return;
     setIsSeedingProperties(true);
-    try {
-      for (const prop of mockProperties) {
-        await setDoc(doc(db, 'properties', prop.id), {
-          ...prop,
-          updatedAt: new Date().toISOString(),
-          createdBy: user.uid
-        }, { merge: true });
-      }
-      toast({
-        title: "Fastigheter tillagda!",
-        description: `${mockProperties.length} fastigheter har importerats till databasen.`,
-      });
-    } catch (error) {
-      console.error(error);
-      toast({
-        variant: "destructive",
-        title: "Ett fel uppstod",
-        description: "Kunde inte importera fastigheter.",
-      });
-    } finally {
-      setIsSeedingProperties(false);
-    }
+    
+    mockProperties.forEach((prop) => {
+      setDocumentNonBlocking(doc(db, 'properties', prop.id), {
+        ...prop,
+        updatedAt: new Date().toISOString(),
+        createdBy: user.uid
+      }, { merge: true });
+    });
+
+    toast({
+      title: "Fastigheter läggs till",
+      description: `${mockProperties.length} fastigheter håller på att importeras.`,
+    });
+    setIsSeedingProperties(false);
   };
 
-  const handleSeedUsers = async () => {
+  const handleSeedUsers = () => {
     if (!db || !user) return;
     setIsSeedingUsers(true);
-    try {
-      for (const emp of mockEmployees) {
-        // Generate a random 6-digit password for seeded users
-        const password = Math.floor(100000 + Math.random() * 900000).toString();
-        await setDoc(doc(db, 'users', emp.id), {
-          ...emp,
-          password: password,
-          updatedAt: new Date().toISOString(),
-          createdBy: user.uid
-        }, { merge: true });
-      }
-      toast({
-        title: "Användare tillagda!",
-        description: `${mockEmployees.length} användarprofiler har importerats till databasen.`,
-      });
-    } catch (error) {
-      console.error(error);
-      toast({
-        variant: "destructive",
-        title: "Ett fel uppstod",
-        description: "Kunde inte importera användare.",
-      });
-    } finally {
-      setIsSeedingUsers(false);
-    }
+    
+    mockEmployees.forEach((emp) => {
+      const password = Math.floor(100000 + Math.random() * 900000).toString();
+      setDocumentNonBlocking(doc(db, 'users', emp.id), {
+        ...emp,
+        password: password,
+        updatedAt: new Date().toISOString(),
+        createdBy: user.uid
+      }, { merge: true });
+    });
+
+    toast({
+      title: "Användare läggs till",
+      description: `${mockEmployees.length} profiler håller på att importeras.`,
+    });
+    setIsSeedingUsers(false);
   };
+
+  const isLoading = isUserLoading || isProfileLoading;
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+        <p className="text-muted-foreground animate-pulse">Laddar adminpanel...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -86,7 +86,7 @@ export default function AdminDashboard() {
           <Button 
             variant="outline" 
             onClick={handleSeedUsers} 
-            disabled={isSeedingUsers || isUserLoading}
+            disabled={isSeedingUsers}
             className="gap-2 border-primary text-primary hover:bg-primary/5"
           >
             {isSeedingUsers ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
@@ -95,7 +95,7 @@ export default function AdminDashboard() {
           <Button 
             variant="outline" 
             onClick={handleSeedProperties} 
-            disabled={isSeedingProperties || isUserLoading}
+            disabled={isSeedingProperties}
             className="gap-2 border-accent text-accent hover:bg-accent/5"
           >
             {isSeedingProperties ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
@@ -104,7 +104,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <Card className="hover:border-accent transition-colors cursor-pointer" asChild>
           <Link href="/admin/properties">
             <CardHeader>
@@ -129,15 +129,6 @@ export default function AdminDashboard() {
               <Phone className="h-8 w-8 text-primary mb-2" />
               <CardTitle>Kontaktuppgifter UE</CardTitle>
               <CardDescription>Hantera listor för underentreprenörer.</CardDescription>
-            </CardHeader>
-          </Link>
-        </Card>
-        <Card className="hover:border-accent transition-colors cursor-pointer" asChild>
-          <Link href="/admin/quizzes">
-            <CardHeader>
-              <GraduationCap className="h-8 w-8 text-primary mb-2" />
-              <CardTitle>Utbildningar</CardTitle>
-              <CardDescription>Skapa quiz och kursmaterial.</CardDescription>
             </CardHeader>
           </Link>
         </Card>

@@ -1,29 +1,36 @@
+
 "use client";
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Menu, LogOut, User, Building2, Users, GraduationCap, Phone, Search } from 'lucide-react';
+import { Menu, LogOut, User, Building2, Users, GraduationCap, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
+import { useAuth, useUser } from '@/firebase';
 
 const navItems = [
   { href: '/dashboard/properties', label: 'Mina Fastigheter' },
   { href: '/dashboard/installations', label: 'Tekniska Installationer' },
   { href: '/dashboard/ue-contacts', label: 'Kontaktuppgifter' },
-  { href: '/dashboard/faults', label: 'Vanliga Felanmälningar' },
   { href: '/dashboard/quizzes', label: 'Quiz' },
 ];
 
 export function Navbar({ role = 'User' }: { role?: string }) {
   const pathname = usePathname();
   const router = useRouter();
+  const auth = useAuth();
+  const { user } = useUser();
 
-  const handleLogout = () => {
-    // I en riktig app skulle vi anropa Firebase Auth signOut här
-    router.push('/');
+  const handleLogout = async () => {
+    try {
+      await auth.signOut();
+      router.push('/');
+    } catch (error) {
+      console.error("Utloggningsfel:", error);
+    }
   };
 
   return (
@@ -85,7 +92,6 @@ export function Navbar({ role = 'User' }: { role?: string }) {
                       <Link href="/admin/properties" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Building2 className="h-4 w-4" /> Hantera Fastigheter</Link>
                       <Link href="/admin/users" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Users className="h-4 w-4" /> Hantera Användare</Link>
                       <Link href="/admin/ue-contacts" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Phone className="h-4 w-4" /> Kontaktuppgifter UE</Link>
-                      <Link href="/admin/quizzes" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><GraduationCap className="h-4 w-4" /> Hantera Quiz</Link>
                     </div>
                   )}
                 </div>
@@ -100,7 +106,7 @@ export function Navbar({ role = 'User' }: { role?: string }) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>Anders Andersson</DropdownMenuLabel>
+              <DropdownMenuLabel>{user?.email || 'Användare'}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem>Min profil</DropdownMenuItem>
               {role === 'Admin' && (

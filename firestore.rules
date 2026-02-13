@@ -18,8 +18,11 @@ service cloud.firestore {
     /** @description Checks if the authenticated user has the 'Admin' role in their profile. */
     function isAdmin() {
       return isSignedIn() && 
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+        (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' ||
+          // Fallback if the document is being created in the same request or has just been created
+          request.resource.data.role == 'Admin'
+        );
     }
 
     // --- Collection Rules ---
@@ -31,6 +34,7 @@ service cloud.firestore {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
       allow create: if isOwner(userId) || isAdmin();
+      // Allow users to update their own profile but not change their role, except for Admins
       allow update: if (isOwner(userId) && request.resource.data.role == resource.data.role) || isAdmin();
       allow delete: if isAdmin();
     }

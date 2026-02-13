@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -20,26 +21,28 @@ export default function LandingPage() {
   const auth = useAuth();
   const db = useFirestore();
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleLogin = async (e?: React.FormEvent, overrideEmail?: string) => {
+    if (e) e.preventDefault();
+    const finalEmail = overrideEmail || email;
     setIsLoading(true);
     
     try {
-      // För att security rules ska fungera (request.auth != null) loggar vi in användaren i Firebase Auth.
-      // I detta demosteg använder vi anonym inloggning och sätter rollen i Firestore baserat på input.
+      // Logga in anonymt för att få ett UID och en session för Security Rules
       const userCredential = await signInAnonymously(auth);
       const uid = userCredential.user.uid;
-      const isAdmin = email.toLowerCase().includes('admin');
+      const isAdmin = finalEmail.toLowerCase().includes('admin');
       
-      // Säkerställ att en profil finns i Firestore för att isAdmin()-regeln ska fungera
-      await setDoc(doc(db, 'users', uid), {
+      // Skapa/uppdatera användarprofilen i Firestore
+      // Vi väntar inte (non-blocking enligt guidelines) men profilen skickas till servern
+      setDoc(doc(db, 'users', uid), {
         id: uid,
-        email: email || 'demo@castellum.se',
-        name: email ? email.split('@')[0] : 'Demo Användare',
+        email: finalEmail || 'demo@castellum.se',
+        name: finalEmail ? finalEmail.split('@')[0].charAt(0).toUpperCase() + finalEmail.split('@')[0].slice(1) : 'Demo Användare',
         role: isAdmin ? 'Admin' : 'User',
-        assignedProperties: ['solna_sorbonne_1', 'sthlm_isotopen_1'] // Demo-kopplingar
+        assignedProperties: ['solna_sorbonne_1', 'sthlm_isotopen_1']
       }, { merge: true });
 
+      // Omdirigera baserat på roll
       if (isAdmin) {
         router.push('/admin');
       } else {
@@ -88,7 +91,7 @@ export default function LandingPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleLogin} className="space-y-4">
+              <form onSubmit={(e) => handleLogin(e)} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="email" className="text-primary font-semibold">E-post</Label>
                   <Input 
@@ -129,8 +132,8 @@ export default function LandingPage() {
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2 w-full">
-                <Button variant="outline" size="sm" onClick={() => { setEmail('user@castellum.se'); setPassword('demo'); }}>Drifttekniker</Button>
-                <Button variant="outline" size="sm" onClick={() => { setEmail('admin@castellum.se'); setPassword('demo'); }}>Admin</Button>
+                <Button variant="outline" size="sm" onClick={() => handleLogin(undefined, 'user@castellum.se')} disabled={isLoading}>Drifttekniker</Button>
+                <Button variant="outline" size="sm" onClick={() => handleLogin(undefined, 'admin@castellum.se')} disabled={isLoading}>Admin</Button>
               </div>
             </CardFooter>
           </Card>
