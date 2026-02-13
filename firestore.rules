@@ -47,6 +47,14 @@ service cloud.firestore {
       allow get, list: if isSignedIn();
       allow create, update, delete: if isAdmin();
     }
+
+    /**
+     * @description Quizzes and training material.
+     */
+    match /quizzes/{quizId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
     
     // Default fallback
     match /{path=**} {
