@@ -2,7 +2,7 @@
 "use client";
 
 import { useParams, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,13 @@ export default function PropertyDetailPage() {
 
   const usersQuery = useMemoFirebase(() => db ? collection(db, 'users') : null, [db]);
   const { data: allUsers } = useCollection(usersQuery);
+
+  const propertyImage = useMemo(() => {
+    if (!property) return null;
+    if (property.thumbnail && property.thumbnail.startsWith('http')) return property.thumbnail;
+    // Fallback till lokal bild baserat på ID
+    return property.thumbnail || `/properties/${property.id}.jpg` || `https://picsum.photos/seed/${property.id}/600/400`;
+  }, [property]);
 
   if (isPropertyLoading) {
     return <div className="flex justify-center p-20"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>;
@@ -65,12 +72,18 @@ export default function PropertyDetailPage() {
         <div className="space-y-6">
           <Card className="overflow-hidden border-none shadow-lg">
             <div className="h-48 relative bg-muted">
-              <Image 
-                src={property.thumbnail || `https://picsum.photos/seed/${property.id}/600/400`} 
-                alt={property.name} 
-                fill 
-                className="object-cover" 
-              />
+              {propertyImage && (
+                <Image 
+                  src={propertyImage} 
+                  alt={property.name} 
+                  fill 
+                  className="object-cover"
+                  onError={(e) => {
+                    // Om bilden inte finns, visa en reserv
+                    (e.target as any).src = `https://picsum.photos/seed/${property.id}/600/400`;
+                  }}
+                />
+              )}
             </div>
             <CardHeader>
               <CardTitle className="text-xl">Fastighetsinformation</CardTitle>

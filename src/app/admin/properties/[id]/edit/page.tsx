@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { ArrowLeft, Save, FileText, Upload, Loader2, Search, Check, ChevronsUpDown, X } from 'lucide-react';
+import { ArrowLeft, Save, FileText, Upload, Loader2, Search, Check, ChevronsUpDown, X, ImageIcon } from 'lucide-react';
 import { collection, doc } from 'firebase/firestore';
 import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser } from '@/firebase';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -52,6 +52,7 @@ export default function AdminEditProperty() {
         businessArea: property.businessArea || '',
         district: property.district || '',
         notes: property.notes || '',
+        thumbnail: property.thumbnail || '',
         ueContactListId: property.ueContactListId || '',
         floorPlanFiles: property.floorPlanFiles || [],
         otherDocsFiles: property.otherDocsFiles || [],
@@ -175,33 +176,29 @@ export default function AdminEditProperty() {
                 <Label>Stadsdel</Label>
                 <Input value={formData.district} onChange={e => setFormData({...formData, district: e.target.value})} />
               </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Övrigt / Kommentarer</CardTitle>
-              <CardDescription>Korta kommentarer om fastigheten som visas under fliken "Övrigt".</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Textarea 
-                placeholder="Skriv information här..." 
-                className="min-h-[150px]"
-                value={formData.notes}
-                onChange={(e) => setFormData({...formData, notes: e.target.value})}
-              />
+              <div className="space-y-2 pt-2 border-t">
+                <Label className="flex items-center gap-2">
+                  <ImageIcon className="h-4 w-4" /> Bildsökväg / URL
+                </Label>
+                <Input 
+                  placeholder="/properties/id.jpg eller https://..." 
+                  value={formData.thumbnail} 
+                  onChange={e => setFormData({...formData, thumbnail: e.target.value})} 
+                />
+                <p className="text-[10px] text-muted-foreground">Standard: /properties/[id].jpg</p>
+              </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Dokumentation & Ritningar</CardTitle>
-              <CardDescription>Ladda upp och hantera filer för fastigheten.</CardDescription>
+              <CardDescription>Hantera filer för fastigheten.</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 gap-6">
+              <div className="grid grid-cols-1 gap-8">
                 <div className="space-y-3">
-                  <Label className="font-bold text-primary">Planritningar (PDF, Word, JPEG, PNG)</Label>
+                  <Label className="font-bold text-primary">Planritningar</Label>
                   <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-3">
                     <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
                     <input 
@@ -231,7 +228,7 @@ export default function AdminEditProperty() {
                 </div>
 
                 <div className="space-y-3">
-                  <Label className="font-bold text-primary">Övrigt / Jourinstruktioner</Label>
+                  <Label className="font-bold text-primary">Jourinstruktioner</Label>
                   <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-3">
                     <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
                     <input 
@@ -360,6 +357,21 @@ export default function AdminEditProperty() {
                   ))}
                 </select>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Övrigt / Kommentarer</CardTitle>
+              <CardDescription>Korta kommentarer om fastigheten som visas under fliken "Övrigt".</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Textarea 
+                placeholder="Skriv information här..." 
+                className="min-h-[150px]"
+                value={formData.notes}
+                onChange={(e) => setFormData({...formData, notes: e.target.value})}
+              />
             </CardContent>
           </Card>
         </section>

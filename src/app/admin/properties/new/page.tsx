@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { ArrowLeft, Save, FileText, Upload, Loader2, Search, Check, ChevronsUpDown, X } from 'lucide-react';
+import { ArrowLeft, Save, FileText, Upload, Loader2, Search, Check, ChevronsUpDown, X, ImageIcon } from 'lucide-react';
 import { collection } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -36,6 +36,7 @@ export default function AdminAddProperty() {
     businessArea: '',
     district: '',
     notes: '',
+    thumbnail: '',
     ueContactListId: '',
     floorPlanFiles: [] as any[],
     otherDocsFiles: [] as any[],
@@ -66,9 +67,12 @@ export default function AdminAddProperty() {
     if (!db || !user) return;
     setIsSaving(true);
     
+    // Generera standard-ID om det saknas eller använd namnet som bas
+    const propertyId = formData.name.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+    
     addDocumentNonBlocking(collection(db, 'properties'), {
       ...formData,
-      thumbnail: `https://picsum.photos/seed/${Math.random()}/600/400`,
+      thumbnail: formData.thumbnail || `/properties/${propertyId}.jpg`,
       createdAt: new Date().toISOString(),
       createdBy: user.uid
     });
@@ -164,20 +168,87 @@ export default function AdminAddProperty() {
                 <Label>Stadsdel</Label>
                 <Input placeholder="Norrmalm" value={formData.district} onChange={e => setFormData({...formData, district: e.target.value})} />
               </div>
+              <div className="space-y-2 pt-2 border-t">
+                <Label className="flex items-center gap-2">
+                  <ImageIcon className="h-4 w-4" /> Bildsökväg / URL
+                </Label>
+                <Input 
+                  placeholder="/properties/id.jpg eller https://..." 
+                  value={formData.thumbnail} 
+                  onChange={e => setFormData({...formData, thumbnail: e.target.value})} 
+                />
+                <p className="text-[10px] text-muted-foreground">Lämna tom för att använda standardmappen (/properties/[id].jpg)</p>
+              </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Övrigt / Kommentarer</CardTitle>
+              <CardTitle className="text-lg">Dokumentation & Ritningar</CardTitle>
+              <CardDescription>Ladda upp filer för fastigheten.</CardDescription>
             </CardHeader>
             <CardContent>
-              <Textarea 
-                placeholder="Skriv information här..." 
-                className="min-h-[150px]"
-                value={formData.notes}
-                onChange={(e) => setFormData({...formData, notes: e.target.value})}
-              />
+              <div className="grid grid-cols-1 gap-8">
+                <div className="space-y-3">
+                  <Label className="font-bold text-primary">Planritningar</Label>
+                  <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-3">
+                    <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
+                    <input 
+                      type="file" 
+                      hidden 
+                      ref={floorPlanInputRef} 
+                      onChange={(e) => handleFileUpload(e, 'floorPlan')}
+                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                    />
+                    <Button size="sm" variant="outline" className="gap-2" onClick={() => floorPlanInputRef.current?.click()}>
+                      <Upload className="h-4 w-4" /> Välj filer
+                    </Button>
+                  </div>
+                  <div className="space-y-2">
+                    {formData.floorPlanFiles.map((file: any, i: number) => (
+                      <div key={i} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm">
+                        <div className="flex items-center gap-2 truncate">
+                          <FileText className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{file.name}</span>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'floorPlan')}>
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <Label className="font-bold text-primary">Jourinstruktioner</Label>
+                  <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-3">
+                    <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
+                    <input 
+                      type="file" 
+                      hidden 
+                      ref={otherDocsInputRef} 
+                      onChange={(e) => handleFileUpload(e, 'other')}
+                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                    />
+                    <Button size="sm" variant="outline" className="gap-2" onClick={() => otherDocsInputRef.current?.click()}>
+                      <Upload className="h-4 w-4" /> Välj filer
+                    </Button>
+                  </div>
+                  <div className="space-y-2">
+                    {formData.otherDocsFiles.map((file: any, i: number) => (
+                      <div key={i} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm">
+                        <div className="flex items-center gap-2 truncate">
+                          <FileText className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{file.name}</span>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'other')}>
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </section>
@@ -280,78 +351,22 @@ export default function AdminAddProperty() {
               </div>
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Övrigt / Kommentarer</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Textarea 
+                placeholder="Skriv information här..." 
+                className="min-h-[150px]"
+                value={formData.notes}
+                onChange={(e) => setFormData({...formData, notes: e.target.value})}
+              />
+            </CardContent>
+          </Card>
         </section>
       </div>
-
-      <Card className="mt-8">
-        <CardHeader>
-          <CardTitle className="text-lg">Dokumentation & Ritningar</CardTitle>
-          <CardDescription>Ladda upp filer för fastigheten.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="space-y-3">
-              <Label className="font-bold text-primary">Planritningar</Label>
-              <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-3">
-                <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
-                <input 
-                  type="file" 
-                  hidden 
-                  ref={floorPlanInputRef} 
-                  onChange={(e) => handleFileUpload(e, 'floorPlan')}
-                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                />
-                <Button size="sm" variant="outline" className="gap-2" onClick={() => floorPlanInputRef.current?.click()}>
-                  <Upload className="h-4 w-4" /> Välj filer
-                </Button>
-              </div>
-              <div className="space-y-2">
-                {formData.floorPlanFiles.map((file: any, i: number) => (
-                  <div key={i} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm">
-                    <div className="flex items-center gap-2 truncate">
-                      <FileText className="h-4 w-4 shrink-0" />
-                      <span className="truncate">{file.name}</span>
-                    </div>
-                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'floorPlan')}>
-                      <X className="h-3 w-3" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <Label className="font-bold text-primary">Övrigt / Jourinstruktioner</Label>
-              <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-3">
-                <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
-                <input 
-                  type="file" 
-                  hidden 
-                  ref={otherDocsInputRef} 
-                  onChange={(e) => handleFileUpload(e, 'other')}
-                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                />
-                <Button size="sm" variant="outline" className="gap-2" onClick={() => otherDocsInputRef.current?.click()}>
-                  <Upload className="h-4 w-4" /> Välj filer
-                </Button>
-              </div>
-              <div className="space-y-2">
-                {formData.otherDocsFiles.map((file: any, i: number) => (
-                  <div key={i} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm">
-                    <div className="flex items-center gap-2 truncate">
-                      <FileText className="h-4 w-4 shrink-0" />
-                      <span className="truncate">{file.name}</span>
-                    </div>
-                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'other')}>
-                      <X className="h-3 w-3" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }
