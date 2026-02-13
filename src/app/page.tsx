@@ -9,10 +9,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Image from 'next/image';
 
-// Försök importera logotypen direkt från src/app/lib
-// Om filen inte finns vid build-time kan detta behöva justeras
-import loggaImg from './lib/logga.png';
-
 export default function LandingPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -37,9 +33,10 @@ export default function LandingPage() {
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 flex-shrink-0 relative">
             <Image 
-              src={loggaImg}
+              src="/logga.png"
               alt="Castellum Logo" 
-              fill
+              width={32}
+              height={32}
               className="object-contain"
             />
           </div>
@@ -81,7 +78,7 @@ export default function LandingPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="password" className="text-primary font-semibold">Lösenord</Label>
-                    <button type="button" className="text-xs text-red-600 hover:underline font-bold">Glömt lösenord?</button>
+                    <button type="button" className="text-xs text-destructive hover:underline font-bold">Glömt lösenord?</button>
                   </div>
                   <Input 
                     id="password" 

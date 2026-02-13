@@ -1,13 +1,12 @@
 "use client";
 
-import Link from 'link';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LayoutDashboard, Building2, BookOpen, GraduationCap, Settings, LogOut, Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
-import loggaImg from '@/app/lib/logga.png';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -67,9 +66,10 @@ export function Navbar({ role = 'User' }: { role?: string }) {
           <Link href="/dashboard" className="flex items-center gap-2">
             <div className="w-6 h-6 flex-shrink-0 relative">
               <Image 
-                src={loggaImg} 
+                src="/logga.png" 
                 alt="Logo" 
-                fill
+                width={24}
+                height={24}
                 className="object-contain"
               />
             </div>

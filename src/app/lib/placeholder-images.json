@@ -1,0 +1,10 @@
+{
+  "placeholderImages": [
+    {
+      "id": "castellum-logo",
+      "description": "Castellum logo för sidhuvud och navigering",
+      "imageUrl": "/logga.png",
+      "imageHint": "castellum logo"
+    }
+  ]
+}
