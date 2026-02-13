@@ -2,6 +2,12 @@
 {
   "placeholderImages": [
     {
+      "id": "castellum-logo",
+      "description": "Castellum Ct Logo",
+      "imageUrl": "https://picsum.photos/seed/castellum-logo/200/200",
+      "imageHint": "company logo"
+    },
+    {
       "id": "property-hero",
       "description": "Modern office building exterior",
       "imageUrl": "https://picsum.photos/seed/castellum1/1200/600",
