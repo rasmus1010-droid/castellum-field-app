@@ -3,7 +3,7 @@
 import { mockProperties, mockQuizzes, mockUser } from '@/lib/mock-data';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Building2, GraduationCap, AlertTriangle, ChevronRight, FileText, CheckCircle2, BookOpen } from 'lucide-react';
+import { Building2, GraduationCap, ChevronRight, FileText, CheckCircle2, BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -26,12 +26,6 @@ export default function DashboardPage() {
             Ny Felanmälan
           </a>
         </Button>
-      </div>
-
-      {/* Kritiska Notiser */}
-      <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-xl flex items-center gap-4 text-destructive">
-        <AlertTriangle className="h-6 w-6 shrink-0" />
-        <p className="font-semibold text-sm">Du har 2 brådskande ärenden i Kopparholmen som kräver åtgärd.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
@@ -63,11 +57,6 @@ export default function DashboardPage() {
                           <h3 className="font-bold text-lg text-primary group-hover:text-accent transition-colors">{prop.name}</h3>
                           <p className="text-sm text-muted-foreground">{prop.address}</p>
                         </div>
-                        {prop.activeTasks && prop.activeTasks > 0 && (
-                          <span className="bg-destructive/10 text-destructive text-[10px] font-bold px-2 py-1 rounded uppercase">
-                            {prop.activeTasks} Ärenden
-                          </span>
-                        )}
                       </div>
                       <div className="mt-3 flex gap-3">
                         <span className="text-[10px] bg-muted px-2 py-1 rounded-sm uppercase font-bold text-muted-foreground">

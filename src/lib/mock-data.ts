@@ -14,7 +14,6 @@ export const mockProperties: Property[] = [
     name: 'Gamlestaden 1:1',
     address: 'Gamlestadsvägen 2, Göteborg',
     thumbnail: 'https://picsum.photos/seed/cast1/400/300',
-    activeTasks: 1,
     floorPlans: [
       {
         id: 'fp_1',
@@ -38,7 +37,6 @@ export const mockProperties: Property[] = [
     name: 'Kopparholmen',
     address: 'Sveavägen 45, Stockholm',
     thumbnail: 'https://picsum.photos/seed/cast2/400/300',
-    activeTasks: 2,
     floorPlans: [
       {
         id: 'fp_2',

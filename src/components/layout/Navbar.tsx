@@ -12,7 +12,6 @@ import Image from 'next/image';
 const navItems = [
   { href: '/dashboard/properties', label: 'Mina Fastigheter' },
   { href: '/dashboard/installations', label: 'Tekniska Installationer' },
-  { href: '/dashboard/contacts', label: 'Kontaktuppgifter' },
   { href: '/dashboard/faults', label: 'Vanliga Felanmälningar' },
   { href: '/dashboard/quizzes', label: 'Quiz' },
 ];

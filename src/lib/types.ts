@@ -30,7 +30,6 @@ export interface Property {
   address: string;
   thumbnail: string;
   floorPlans: FloorPlan[];
-  activeTasks?: number;
 }
 
 export interface QuizQuestion {
