@@ -7,14 +7,8 @@ import { LayoutDashboard, Building2, BookOpen, GraduationCap, Settings, LogOut, 
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
-
-const CastellumLogo = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 100 80" className={className} fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-    <path d="M54.4 72.2c-15.5 0-28.7-4.1-37.1-10.8V49c8.1 6.3 19.8 10.1 32.8 10.1 18.2 0 31.7-7.4 31.7-18.4 0-10.7-13.3-17.9-31.1-17.9-13.4 0-25.4 4.1-33.4 10.8V11.2C25.5 4.3 39 0 55.1 0c26.9 0 44.9 12.8 44.9 31.1 0 21-21.7 32.3-45.6 32.3-1.6 0-3.1 0-4.6-.1 1.6 4.3 8.3 8.9 19.9 8.9h27.3v10H54.4z" />
-    <path d="M17.3 54c6.9 5.2 17.5 8.5 29.3 8.5 14.5 0 25-5.3 25-13.3 0-7.7-9.5-12.8-22.3-12.8-9.6 0-18.4 2.8-24.5 7.4V31.5c6.1-4.6 14.9-7.4 24.5-7.4 12.8 0 22.3 5.1 22.3 12.8 0 8-10.5 13.3-25 13.3-11.8 0-22.4-3.3-29.3-8.5V54z" opacity="0.8" />
-    <path d="M17.3 41c6.9 5.2 17.5 8.5 29.3 8.5 14.5 0 25-5.3 25-13.3 0-7.7-9.5-12.8-22.3-12.8-9.6 0-18.4 2.8-24.5 7.4V31.5c6.1-4.6 14.9-7.4 24.5-7.4 12.8 0 22.3 5.1 22.3 12.8 0 8-10.5 13.3-25 13.3-11.8 0-22.4-3.3-29.3-8.5V41z" opacity="0.6" />
-  </svg>
-);
+import Image from 'next/image';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -29,6 +23,7 @@ const adminItems = [
 
 export function Navbar({ role = 'User' }: { role?: string }) {
   const pathname = usePathname();
+  const logoConfig = PlaceHolderImages.find(img => img.id === 'castellum-logo');
 
   const NavLinks = ({ mobile = false }: { mobile?: boolean }) => (
     <>
@@ -72,7 +67,15 @@ export function Navbar({ role = 'User' }: { role?: string }) {
       <div className="container mx-auto px-4 flex h-16 items-center justify-between">
         <div className="flex items-center gap-8">
           <Link href="/dashboard" className="flex items-center gap-3">
-            <CastellumLogo className="w-10 h-8 text-primary" />
+            {logoConfig && (
+              <Image 
+                src={logoConfig.imageUrl} 
+                alt="Castellum Logo" 
+                width={32} 
+                height={32} 
+                className="object-contain"
+              />
+            )}
             <span className="font-headline font-bold text-xl text-primary tracking-tight">DRIFTKARTAN</span>
           </Link>
           <div className="hidden md:flex items-center gap-2">

@@ -17,7 +17,6 @@ export default function LandingPage() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  // Hämtar logotyp-inställningar från placeholder-filen
   const logoConfig = PlaceHolderImages.find(img => img.id === 'castellum-logo');
 
   const handleLogin = (e: React.FormEvent) => {
@@ -40,14 +39,13 @@ export default function LandingPage() {
             <Image 
               src={logoConfig.imageUrl} 
               alt="Castellum Logo" 
-              width={120} 
+              width={40} 
               height={40} 
               className="object-contain"
               priority
-              data-ai-hint={logoConfig.imageHint}
             />
           )}
-          <span className="font-headline font-bold text-2xl text-primary tracking-tighter uppercase ml-2">DRIFTKARTAN</span>
+          <span className="font-headline font-bold text-2xl text-primary tracking-tighter uppercase">DRIFTKARTAN</span>
         </div>
       </header>
 
@@ -85,7 +83,7 @@ export default function LandingPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="password" className="text-primary font-semibold">Lösenord</Label>
-                    <a href="#" className="text-xs text-destructive hover:underline font-bold">Glömt lösenord?</a>
+                    <a href="#" className="text-xs text-red-600 hover:underline font-bold">Glömt lösenord?</a>
                   </div>
                   <Input 
                     id="password" 
