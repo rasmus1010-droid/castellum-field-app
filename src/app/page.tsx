@@ -3,11 +3,20 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Building2, ShieldCheck, KeyRound, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+
+const CastellumLogo = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 100 80" className={className} fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+    <path d="M54.4 72.2c-15.5 0-28.7-4.1-37.1-10.8V49c8.1 6.3 19.8 10.1 32.8 10.1 18.2 0 31.7-7.4 31.7-18.4 0-10.7-13.3-17.9-31.1-17.9-13.4 0-25.4 4.1-33.4 10.8V11.2C25.5 4.3 39 0 55.1 0c26.9 0 44.9 12.8 44.9 31.1 0 21-21.7 32.3-45.6 32.3-1.6 0-3.1 0-4.6-.1 1.6 4.3 8.3 8.9 19.9 8.9h27.3v10H54.4z" />
+    <path d="M17.3 54c6.9 5.2 17.5 8.5 29.3 8.5 14.5 0 25-5.3 25-13.3 0-7.7-9.5-12.8-22.3-12.8-9.6 0-18.4 2.8-24.5 7.4V31.5c6.1-4.6 14.9-7.4 24.5-7.4 12.8 0 22.3 5.1 22.3 12.8 0 8-10.5 13.3-25 13.3-11.8 0-22.4-3.3-29.3-8.5V54z" opacity="0.8" />
+    <path d="M17.3 41c6.9 5.2 17.5 8.5 29.3 8.5 14.5 0 25-5.3 25-13.3 0-7.7-9.5-12.8-22.3-12.8-9.6 0-18.4 2.8-24.5 7.4V18.5c6.1-4.6 14.9-7.4 24.5-7.4 12.8 0 22.3 5.1 22.3 12.8 0 8-10.5 13.3-25 13.3-11.8 0-22.4-3.3-29.3-8.5V41z" opacity="0.6" />
+    <path d="M17.3 28c6.9 5.2 17.5 8.5 29.3 8.5 14.5 0 25-5.3 25-13.3 0-7.7-9.5-12.8-22.3-12.8-9.6 0-18.4 2.8-24.5 7.4V5.5c6.1-4.6 14.9-7.4 24.5-7.4 12.8 0 22.3 5.1 22.3 12.8 0 8-10.5 13.3-25 13.3-11.8 0-22.4-3.3-29.3-8.5V28z" opacity="0.4" />
+  </svg>
+);
 
 export default function LandingPage() {
   const [email, setEmail] = useState('');
@@ -18,7 +27,6 @@ export default function LandingPage() {
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // Simulate auth delay
     setTimeout(() => {
       if (email.includes('admin')) {
         router.push('/admin');
@@ -31,10 +39,8 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <header className="container mx-auto py-8 px-4 flex justify-between items-center">
-        <div className="flex items-center gap-2">
-          <div className="w-10 h-10 bg-primary rounded-sm flex items-center justify-center">
-            <span className="text-white font-bold text-2xl">C</span>
-          </div>
+        <div className="flex items-center gap-3">
+          <CastellumLogo className="w-12 h-10 text-primary" />
           <span className="font-headline font-bold text-2xl text-primary tracking-tighter">DRIFTKARTAN</span>
         </div>
       </header>
@@ -48,18 +54,6 @@ export default function LandingPage() {
             <p className="text-xl text-muted-foreground">
               Driftkartan är Castellums portal för teknisk dokumentation, interaktiva ritningar och utbildning för drifttekniker.
             </p>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="bg-white p-4 rounded-lg shadow-sm border">
-                <Building2 className="text-accent h-6 w-6 mb-2" />
-                <h3 className="font-bold text-primary">Interaktiva ritningar</h3>
-                <p className="text-xs text-muted-foreground">Se tekniska installationer direkt på planritningen.</p>
-              </div>
-              <div className="bg-white p-4 rounded-lg shadow-sm border">
-                <ShieldCheck className="text-accent h-6 w-6 mb-2" />
-                <h3 className="font-bold text-primary">Säker hantering</h3>
-                <p className="text-xs text-muted-foreground">Endast behörig personal har åtkomst till känslig data.</p>
-              </div>
-            </div>
           </div>
 
           <Card className="shadow-xl border-none ring-1 ring-border">
@@ -72,7 +66,7 @@ export default function LandingPage() {
             <CardContent>
               <form onSubmit={handleLogin} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email">E-post</Label>
+                  <Label htmlFor="email" className="text-primary font-semibold">E-post</Label>
                   <Input 
                     id="email" 
                     type="email" 
@@ -84,7 +78,7 @@ export default function LandingPage() {
                 </div>
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="password">Lösenord</Label>
+                    <Label htmlFor="password" className="text-primary font-semibold">Lösenord</Label>
                     <a href="#" className="text-xs text-accent hover:underline">Glömt lösenord?</a>
                   </div>
                   <Input 
@@ -120,7 +114,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="py-8 border-t bg-white">
-        <div className="container mx-auto px-4 flex flex-col md:row justify-between items-center gap-4 text-sm text-muted-foreground">
+        <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-muted-foreground">
           <p>© 2024 Castellum Fastigheter AB. Driftkartan v1.0.0</p>
           <div className="flex gap-6">
             <a href="#" className="hover:text-primary transition-colors">Integritetspolicy</a>
