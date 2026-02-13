@@ -1,11 +1,9 @@
 "use client";
 
 import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { adminGenerateQuizQuestions } from '@/ai/flows/admin-generate-quiz-questions';
-import { Building2, Users, GraduationCap, Sparkles, Loader2, CheckCircle2, Phone, Database, UserPlus } from 'lucide-react';
+import { Building2, Users, GraduationCap, Loader2, Phone, Database, UserPlus } from 'lucide-react';
 import { mockProperties, mockEmployees } from '@/lib/mock-data';
 import { useFirestore, useUser } from '@/firebase';
 import { doc, setDoc } from 'firebase/firestore';
@@ -13,32 +11,12 @@ import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
 export default function AdminDashboard() {
-  const [docContent, setDocContent] = useState('');
-  const [isGenerating, setIsGenerating] = useState(false);
   const [isSeedingProperties, setIsSeedingProperties] = useState(false);
   const [isSeedingUsers, setIsSeedingUsers] = useState(false);
-  const [generatedQuestions, setGeneratedQuestions] = useState<any[]>([]);
   
   const db = useFirestore();
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
-
-  const handleGenerateAI = async () => {
-    if (!docContent.trim()) return;
-    setIsGenerating(true);
-    try {
-      const result = await adminGenerateQuizQuestions({ 
-        documentationContent: docContent,
-        numberOfQuestions: 3,
-        difficulty: 'medium'
-      });
-      setGeneratedQuestions(result.quizQuestions);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setIsGenerating(false);
-    }
-  };
 
   const handleSeedProperties = async () => {
     if (!db || !user) return;
@@ -163,84 +141,6 @@ export default function AdminDashboard() {
             </CardHeader>
           </Link>
         </Card>
-      </div>
-
-      <div className="grid lg:grid-cols-2 gap-8">
-        <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-accent" />
-            <h2 className="text-xl font-headline font-bold text-primary">AI Quiz Assistent</h2>
-          </div>
-          <Card className="border-accent/30 bg-accent/5">
-            <CardHeader>
-              <CardTitle className="text-lg">Generera frågor från text</CardTitle>
-              <CardDescription>Klistra in teknisk dokumentation för att automatiskt skapa quiz-frågor.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Textarea 
-                placeholder="Klistra in teknisk information här..." 
-                className="min-h-[200px] bg-white"
-                value={docContent}
-                onChange={(e) => setDocContent(e.target.value)}
-              />
-              <Button 
-                onClick={handleGenerateAI} 
-                className="w-full bg-accent hover:bg-accent/90"
-                disabled={isGenerating || !docContent}
-              >
-                {isGenerating ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Analyserar...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="mr-2 h-4 w-4" />
-                    Generera Quiz-förslag
-                  </>
-                )}
-              </Button>
-            </CardContent>
-          </Card>
-        </section>
-
-        <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-primary" />
-            <h2 className="text-xl font-headline font-bold text-primary">Genererade förslag</h2>
-          </div>
-          <div className="space-y-4">
-            {generatedQuestions.length === 0 ? (
-              <div className="h-[400px] flex items-center justify-center border-2 border-dashed rounded-xl text-muted-foreground">
-                <p>Inga förslag genererade än.</p>
-              </div>
-            ) : (
-              generatedQuestions.map((q, idx) => (
-                <Card key={idx} className="bg-white">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium">Fråga {idx + 1}</CardTitle>
-                    <p className="text-primary font-semibold">{q.question}</p>
-                  </CardHeader>
-                  <CardContent className="space-y-2">
-                    <ul className="text-xs space-y-1">
-                      {q.options.map((opt: string, i: number) => (
-                        <li key={i} className={i === q.correctAnswerIndex ? "text-green-600 font-bold" : "text-muted-foreground"}>
-                          • {opt}
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="mt-3 p-2 bg-muted rounded text-[10px] italic">
-                      <strong>Förklaring:</strong> {q.explanation}
-                    </div>
-                  </CardContent>
-                  <CardFooter className="pt-0 flex justify-end">
-                    <Button variant="ghost" size="sm" className="text-accent h-8">Använd förslag</Button>
-                  </CardFooter>
-                </Card>
-              ))
-            )}
-          </div>
-        </section>
       </div>
     </div>
   );
