@@ -72,8 +72,11 @@ export default function AdminDashboard() {
     setIsSeedingUsers(true);
     try {
       for (const emp of mockEmployees) {
+        // Generate a random 6-digit password for seeded users
+        const password = Math.floor(100000 + Math.random() * 900000).toString();
         await setDoc(doc(db, 'users', emp.id), {
           ...emp,
+          password: password,
           updatedAt: new Date().toISOString(),
           createdBy: user.uid
         }, { merge: true });

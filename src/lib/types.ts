@@ -12,6 +12,7 @@ export interface UserProfile {
   email: string;
   name: string;
   role: Role;
+  password?: string;
   position?: PersonnelPosition;
   assignedProperties: string[];
   phone?: string;

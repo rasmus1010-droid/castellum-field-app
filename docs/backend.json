@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "UserProfile": {
@@ -8,10 +7,15 @@
       "properties": {
         "id": { "type": "string" },
         "email": { "type": "string", "format": "email" },
+        "password": { "type": "string" },
         "name": { "type": "string" },
         "role": { "type": "string", "enum": ["Admin", "User"] },
         "position": { "type": "string" },
-        "assignedProperties": { "type": "array", "items": { "type": "string" } }
+        "assignedProperties": { "type": "array", "items": { "type": "string" } },
+        "phone": { "type": "string" },
+        "mobile": { "type": "string" },
+        "businessArea": { "type": "string" },
+        "region": { "type": "string" }
       },
       "required": ["id", "email", "role"]
     },

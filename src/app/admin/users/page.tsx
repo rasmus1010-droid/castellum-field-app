@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, User, Phone, Mail } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, Mail, Lock } from 'lucide-react';
 import { collection, doc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -76,9 +76,10 @@ export default function AdminUsersList() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Namn</TableHead>
-                  <TableHead>E-post</TableHead>
+                  <TableHead>E-post / Användare</TableHead>
+                  <TableHead>Lösenord</TableHead>
                   <TableHead>Område</TableHead>
-                  <TableHead>Telefon / Mobil</TableHead>
+                  <TableHead>Roll</TableHead>
                   <TableHead className="text-right">Åtgärder</TableHead>
                 </TableRow>
               </TableHeader>
@@ -99,12 +100,17 @@ export default function AdminUsersList() {
                         {u.email}
                       </div>
                     </TableCell>
+                    <TableCell className="text-sm font-mono text-muted-foreground">
+                      <div className="flex items-center gap-1">
+                        <Lock className="h-3 w-3" />
+                        *****
+                      </div>
+                    </TableCell>
                     <TableCell className="text-sm">{u.businessArea || '-'}</TableCell>
                     <TableCell className="text-sm">
-                      <div className="space-y-1">
-                        {u.phone && <div className="flex items-center gap-1"><Phone className="h-3 w-3 text-muted-foreground" /> {u.phone}</div>}
-                        {u.mobile && <div className="flex items-center gap-1 font-medium text-accent">{u.mobile}</div>}
-                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${u.role === 'Admin' ? 'bg-accent/10 text-accent' : 'bg-muted text-muted-foreground'}`}>
+                        {u.role === 'Admin' ? 'Admin' : 'Användare'}
+                      </span>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
