@@ -8,15 +8,20 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2 } from 'lucide-react';
-import { collection, deleteDoc, doc } from 'firebase/firestore';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 
 export default function AdminUEContacts() {
   const db = useFirestore();
-  const ueQuery = useMemoFirebase(() => db ? collection(db, 'ue_contact_lists') : null, [db]);
-  const { data: lists, isLoading } = useCollection(ueQuery);
+  const { user, isUserLoading } = useUser();
+  
+  // Vi skapar endast queryn om användaren är inloggad för att undvika "Missing Permissions" (auth: null)
+  // under den initiala laddningsfasen när Firebase Auth återställer sessionen.
+  const ueQuery = useMemoFirebase(() => (db && user) ? collection(db, 'ue_contact_lists') : null, [db, user]);
+  const { data: lists, isLoading: isCollectionLoading } = useCollection(ueQuery);
+  
   const [filterText, setFilterText] = useState('');
 
   const handleDelete = (id: string) => {
@@ -26,8 +31,10 @@ export default function AdminUEContacts() {
 
   const filteredLists = lists?.filter(l => 
     l.name.toLowerCase().includes(filterText.toLowerCase()) ||
-    l.businessArea.toLowerCase().includes(filterText.toLowerCase())
+    (l.businessArea && l.businessArea.toLowerCase().includes(filterText.toLowerCase()))
   ) || [];
+
+  const isLoading = isUserLoading || isCollectionLoading;
 
   return (
     <div className="space-y-6">
@@ -75,7 +82,7 @@ export default function AdminUEContacts() {
             </div>
           ) : filteredLists.length === 0 ? (
             <div className="text-center p-12 border-2 border-dashed rounded-xl text-muted-foreground">
-              Inga UE-listor hittades. Skapa en ny för att komma igång.
+              {filterText ? "Inga matchande listor hittades." : "Inga UE-listor hittades. Skapa en ny för att komma igång."}
             </div>
           ) : (
             filteredLists.map(list => (

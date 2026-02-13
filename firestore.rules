@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -14,85 +15,42 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /** @description Checks if the document exists and the user is the owner. Used for updates/deletes. */
-    function isExistingOwner(userId) {
-      return resource != null && isOwner(userId);
-    }
-
     /** @description Checks if the authenticated user has the 'Admin' role in their profile. */
     function isAdmin() {
-      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
-    }
-
-    /** @description Checks if the user's UID is present in a specific field list (Shared Access). */
-    function isAssigned(fieldList) {
-      return isSignedIn() && request.auth.uid in fieldList;
+      return isSignedIn() && 
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
     }
 
     // --- Collection Rules ---
 
     /**
-     * @description Rules for UserProfile. Owners can manage their profile; Admins can read/write all profiles.
+     * @description Rules for UserProfile.
      */
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
       allow create: if isOwner(userId) || isAdmin();
-      allow update: if (isExistingOwner(userId) && request.resource.data.role == resource.data.role) || isAdmin();
+      allow update: if (isOwner(userId) && request.resource.data.role == resource.data.role) || isAdmin();
       allow delete: if isAdmin();
-
-      match /quizAttempts/{quizAttemptId} {
-        allow get, list: if isOwner(userId);
-        allow create: if isOwner(userId) && request.resource.data.userId == userId;
-        allow update, delete: if isExistingOwner(userId);
-      }
     }
 
     /**
-     * @description Properties are shared.
+     * @description Properties and Technical Content.
      */
     match /properties/{propertyId} {
-      allow get, list: if isAssigned(resource.data.assignedUserIds) || isAdmin() || isSignedIn();
-      allow create, update, delete: if isAdmin();
-
-      match /floorPlans/{floorPlanId} {
-        allow get, list: if isAssigned(resource.data.propertyAssignedUserIds) || isAdmin() || isSignedIn();
-        allow create, update, delete: if isAdmin();
-
-        match /markedAreas/{markedAreaId} {
-          allow get, list: if isAssigned(resource.data.propertyAssignedUserIds) || isAdmin() || isSignedIn();
-          allow create, update, delete: if isAdmin();
-        }
-      }
-    }
-
-    /**
-     * @description Technical documentation.
-     */
-    match /technical_documentation/{technicalDocumentationId} {
       allow get, list: if isSignedIn();
       allow create, update, delete: if isAdmin();
     }
 
-    /**
-     * @description Quiz definitions.
-     */
-    match /quizzes/{quizId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if isAdmin();
-
-      match /questions/{questionId} {
-        allow get, list: if isSignedIn();
-        allow create, update, delete: if isAdmin();
-      }
-    }
-
-    /**
-     * @description Register över underentreprenörer.
-     */
     match /ue_contact_lists/{listId} {
       allow get, list: if isSignedIn();
       allow create, update, delete: if isAdmin();
+    }
+    
+    // Default fallback
+    match /{path=**} {
+      allow read, write: if false;
     }
   }
 }
