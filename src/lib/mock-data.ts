@@ -1,3 +1,4 @@
+
 import { Property, Quiz, TechnicalInstallation, UserProfile } from './types';
 
 export const mockUser: UserProfile = {
@@ -6,7 +7,7 @@ export const mockUser: UserProfile = {
   name: 'Anders Andersson',
   role: 'User',
   position: 'Teknisk förvaltare',
-  assignedProperties: ['sthlm_isotopen_1', 'sthlm_oskaret_1']
+  assignedProperties: ['stockholm_isotopen_1', 'stockholm_oskaret_1']
 };
 
 export const mockEmployees: UserProfile[] = [
@@ -99,43 +100,43 @@ const createProperty = (id: string, name: string, address: string, city: string,
   city,
   businessArea,
   district: city,
-  thumbnail: `https://picsum.photos/seed/${id}/600/400`,
+  thumbnail: `/properties/${id}.jpg`,
   personnel: {
-    propertyManager: 'emp_1',
-    technicalManager: 'emp_2',
-    assistantTechnicalManager: 'emp_4',
-    commercialManager: 'emp_3',
-    assistantCommercialManager: 'emp_5'
+    propertyManager: 'u_niyazi',
+    technicalManager: 'u_rasmus',
+    assistantTechnicalManager: '',
+    commercialManager: 'u_anna_s',
+    assistantCommercialManager: ''
   },
   floorPlans: []
 });
 
 export const mockProperties: Property[] = [
   // Sthlm Centralt
-  createProperty('solna_aprikosen_3', 'Solna Aprikosen 3', 'Hemvärnsgatan 11-17', 'Solna', 'Sthlm Centralt'),
-  createProperty('solna_bangarden_4', 'Solna Bangården 4', 'Huvudstagatan 5', 'Solna', 'Sthlm Centralt'),
-  createProperty('solna_grasloken_1', 'Solna Gräslöken 1', 'Anderstorpsvägen 20-22', 'Solna', 'Sthlm Centralt'),
-  createProperty('solna_herryarva_2', 'Solna Herrjärva 2', 'Slåttervägen 20', 'Solna', 'Sthlm Centralt'),
-  createProperty('solna_sorbonne_1', 'Solna Sorbonne 1', 'Eugeniavägen 1', 'Solna', 'Sthlm Centralt'),
-  createProperty('solna_sorbonne_2', 'Solna Sorbonne 2', 'Eugeniavägen 22', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_blastern_14', 'Stockholm Blästern 14', 'Gävlegatan 16, 18 A-C', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_gladan_4', 'Stockholm Gladan 4', 'Warfvinges väg 30', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_gladan_5', 'Stockholm Gladan 5', 'Warfvinges väg 22', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_gladan_6', 'Stockholm Gladan 6', 'Warfvinges väg 26', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_gladan_7', 'Stockholm Gladan 7', 'Warfvinges väg 28', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_godsvagnen_9', 'Stockholm Godsvagnen 9', 'Virkesvägen 21 B', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_hornsberg_10', 'Stockholm Hornsberg 10', 'Lindhagensgatan 133', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_isotopen_1', 'Stockholm Isotopen 1', 'Solnavägen 1E', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_klassforest_3', 'Stockholm Klassföreståndaren 3', 'Torsgatan 11,13', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_lustgarden_11', 'Stockholm Lustgården 11', 'Warfvinges väg 35', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_lustgarden_12', 'Stockholm Lustgården 12', 'Warfvinges väg 29-33', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_lakaren_10', 'Stockholm Läkaren 10', 'Torsgatan 12-20', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_lakaren_11', 'Stockholm Läkaren 11', 'Dalagatan 7', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_rotterdam_1', 'Stockholm Rotterdam 1', 'Hangövägen 20', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_stettin_5', 'Stockholm Stettin 5', 'Tegeluddsvägen 82', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_stettin_6', 'Stockholm Stettin 6', 'Tegeluddsvägen 96', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_tegeludden_13', 'Stockholm Tegeludden 13', 'Tegeluddsvägen 78', 'Stockholm', 'Sthlm Centralt'),
-  createProperty('sthlm_oskaret_1', 'Stockholm Öskaret 1', 'Torsgatan 22-30', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_aprikosen_3', 'Solna Aprikosen 3', 'Hemvärnsgatan 11-17', 'Solna', 'Sthlm Centralt'),
+  createProperty('stockholm_bangarden_4', 'Solna Bangården 4', 'Huvudstagatan 5', 'Solna', 'Sthlm Centralt'),
+  createProperty('stockholm_grasloken_1', 'Solna Gräslöken 1', 'Anderstorpsvägen 20-22', 'Solna', 'Sthlm Centralt'),
+  createProperty('stockholm_herryarva_2', 'Solna Herrjärva 2', 'Slåttervägen 20', 'Solna', 'Sthlm Centralt'),
+  createProperty('stockholm_sorbonne_1', 'Solna Sorbonne 1', 'Eugeniavägen 1', 'Solna', 'Sthlm Centralt'),
+  createProperty('stockholm_sorbonne_2', 'Solna Sorbonne 2', 'Eugeniavägen 22', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_blastern_14', 'Stockholm Blästern 14', 'Gävlegatan 16, 18 A-C', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_gladan_4', 'Stockholm Gladan 4', 'Warfvinges väg 30', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_gladan_5', 'Stockholm Gladan 5', 'Warfvinges väg 22', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_gladan_6', 'Stockholm Gladan 6', 'Warfvinges väg 26', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_gladan_7', 'Stockholm Gladan 7', 'Warfvinges väg 28', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_godsvagnen_9', 'Stockholm Godsvagnen 9', 'Virkesvägen 21 B', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_hornsberg_10', 'Stockholm Hornsberg 10', 'Lindhagensgatan 133', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_isotopen_1', 'Stockholm Isotopen 1', 'Solnavägen 1E', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_klassforest_3', 'Stockholm Klassföreståndaren 3', 'Torsgatan 11,13', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_lustgarden_11', 'Stockholm Lustgården 11', 'Warfvinges väg 35', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_lustgarden_12', 'Stockholm Lustgården 12', 'Warfvinges väg 29-33', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_lakaren_10', 'Stockholm Läkaren 10', 'Torsgatan 12-20', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_lakaren_11', 'Stockholm Läkaren 11', 'Dalagatan 7', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_rotterdam_1', 'Stockholm Rotterdam 1', 'Hangövägen 20', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_stettin_5', 'Stockholm Stettin 5', 'Tegeluddsvägen 82', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_stettin_6', 'Stockholm Stettin 6', 'Tegeluddsvägen 96', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_tegeludden_13', 'Stockholm Tegeludden 13', 'Tegeluddsvägen 78', 'Stockholm', 'Sthlm Centralt'),
+  createProperty('stockholm_oskaret_1', 'Stockholm Öskaret 1', 'Torsgatan 22-30', 'Stockholm', 'Sthlm Centralt'),
   createProperty('sun_rasten_4', 'Sundbyberg Råsten 4', 'Sturegatan 10', 'Sundbyberg', 'Sthlm Centralt'),
   createProperty('upb_tibble_647', 'Upplands-Bro Tibble 1:647', 'Mätarvägen 9', 'Kungsängen', 'Sthlm Centralt'),
   createProperty('upb_tibble_648', 'Upplands-Bro Tibble 1:648', 'Mätarvägen 17 A', 'Kungsängen', 'Sthlm Centralt'),
