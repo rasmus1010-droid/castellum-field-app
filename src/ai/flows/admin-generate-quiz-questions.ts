@@ -82,9 +82,9 @@ Technical Documentation:
 {{{documentationContent}}}
 
 Generate the quiz questions in JSON format, strictly following this schema:
-```json
+\`\`\`json
 {{jsonSchema output.schema}}
-````,
+\`\`\``,
 });
 
 const adminGenerateQuizQuestionsFlow = ai.defineFlow(
