@@ -57,50 +57,106 @@ export const mockProperties: Property[] = [
   }
 ];
 
+export const mockInstallations: TechnicalInstallation[] = [
+  {
+    id: 'klimatskalet',
+    title: 'Klimatskalet',
+    category: 'Byggnad',
+    description: 'Skyddar mot väder och vind. Innefattar isolering, U-värde och termografering.',
+    detailedContent: 'Byggnadens klimatskal består av ytterväggar, tak, golv och fönster. Ett välisolerat skal med lågt U-värde minskar energibehovet drastiskt. Vi använder termografering för att hitta köldbryggor.',
+    image: 'https://picsum.photos/seed/klimat/800/600',
+    links: [
+      { label: 'Boverkets regler om isolering', url: 'https://www.boverket.se' }
+    ]
+  },
+  {
+    id: 'varmesystem',
+    title: 'Värmesystem',
+    category: 'VVS',
+    description: 'Fjärrvärme, värmepumpar och distribution via radiatorer eller golvvärme.',
+    detailedContent: 'Här går vi igenom undercentralens funktion, hur fjärrvärmeväxlare fungerar och hur vi optimerar framledningstemperaturer baserat på utomhusklimat.',
+    image: 'https://picsum.photos/seed/varme/800/600'
+  },
+  {
+    id: 'kylsystem',
+    title: 'Kylsystem',
+    category: 'VVS',
+    description: 'Komfortkyla och processkyla via fläktkonvektorer och kylbafflar.',
+    detailedContent: 'Systemet omfattar kylmaskiner, frikyla och distribution. Vi fokuserar på effektiv drift av kylbafflar för att undvika kondensproblem.',
+    image: 'https://picsum.photos/seed/kyla/800/600'
+  },
+  {
+    id: 'ventilation',
+    title: 'Ventilation',
+    category: 'VVS',
+    description: 'FTX-system, luftflöden och styrning baserat på CO₂-nivåer.',
+    detailedContent: 'Luftbehandlingsaggregat (LB-aggregat) med värmeåtervinning. Vi mäter koldioxidhalter för att styra flöden efter behov (VAV).',
+    image: 'https://picsum.photos/seed/vent/800/600'
+  },
+  {
+    id: 'el-system',
+    title: 'El-system',
+    category: 'El',
+    description: 'Abonnemang, ansvarsfördelning och skillnaden på gemensam vs egen el.',
+    detailedContent: 'Hantering av ställverk, säkringar och mätning. Förståelse för hur hyresgästens förbrukning skiljer sig från fastighetselen.',
+    image: 'https://picsum.photos/seed/el/800/600'
+  },
+  {
+    id: 'styr-automation',
+    title: 'Styrning och automation',
+    category: 'Automation',
+    description: 'Tidstyrning, närvarostyrning och framtidens AI-stöd.',
+    detailedContent: 'BMS-systemet (Building Management System) är hjärnan i fastigheten. Vi använder närvarogivare och AI för att optimera drift dygnet runt.',
+    image: 'https://picsum.photos/seed/automation/800/600'
+  },
+  {
+    id: 'sakerhet-brand',
+    title: 'Säkerhet och brandskydd',
+    category: 'Säkerhet',
+    description: 'Brandlarm, sprinklers, rökventilation och reservkraft.',
+    detailedContent: 'Systematisk brandskyddskontroll (SBA) och funktionstest av nödbelysning och sprinklersystem.',
+    image: 'https://picsum.photos/seed/brand/800/600'
+  }
+];
+
 export const mockQuizzes: Quiz[] = [
   {
-    id: 'q_1',
+    id: 'q_brand',
+    installationId: 'sakerhet-brand',
     title: 'Brandsäkerhet',
     description: 'Testa dina kunskaper om brandcellsgränser och nödbelysning.',
     progress: 0,
     questions: [
       {
+        id: 'bq1',
         question: 'Hur ofta ska nödbelysning kontrolleras?',
         options: ['Varje månad', 'Varje kvartal', 'En gång per år'],
         correctAnswerIndex: 0,
-        explanation: 'Enligt gällande regler ska nödbelysning kontrolleras månadsvis.'
+        explanation: 'Enligt gällande regler ska nödbelysning kontrolleras månadsvis för att säkerställa funktion.'
+      },
+      {
+        id: 'bq2',
+        question: 'Vad är syftet med en brandcellsgräns?',
+        options: ['Att dämpa ljud', 'Att hindra brand och rök från att sprida sig', 'Att fungera som bärande vägg'],
+        correctAnswerIndex: 1,
+        explanation: 'Brandcellsgränser är till för att sektionera byggnaden och fördröja spridning.'
       }
     ]
   },
   {
-    id: 'q_2',
-    title: 'Sprinkler',
-    description: 'Allt om underhåll och funktion för automatiska släcksystem.',
-    progress: 0,
-    questions: []
-  },
-  {
-    id: 'q_3',
-    title: 'Ventilation',
-    description: 'Driftoptimering och filterbyten i moderna luftbehandlingsaggregat.',
-    progress: 0,
-    questions: []
-  },
-  {
-    id: 'q_4',
-    title: 'Värme & Kyla',
-    description: 'Hantering av undercentraler och termostater för optimalt inneklimat.',
-    progress: 0,
-    questions: []
-  }
-];
-
-export const mockInstallations: TechnicalInstallation[] = [
-  {
-    id: 'inst_1',
-    title: 'Styrsystem (BMS)',
-    category: 'Automation',
-    content: 'Beskrivning av fastighetens centrala styrsystem och larmhantering.'
+    id: 'q_klimat',
+    installationId: 'klimatskalet',
+    title: 'Klimatskalet',
+    description: 'Frågor om isolering och termografering.',
+    questions: [
+      {
+        id: 'kq1',
+        question: 'Vad mäter man med ett U-värde?',
+        options: ['Värmeledningsförmåga', 'Ljudisolering', 'Luftfuktighet'],
+        correctAnswerIndex: 0,
+        explanation: 'U-värdet anger hur mycket värme som passerar genom en kvadratmeter av en byggnadsdel.'
+      }
+    ]
   }
 ];
 
@@ -109,7 +165,13 @@ export const mockFaults: CommonFault[] = [
     id: 'fault_1',
     title: 'Kallt i kontorslokal',
     category: 'Värme',
-    guide: '1. Kontrollera termostater. 2. Se över tilluftsflöden.'
+    guide: '1. Kontrollera termostater. 2. Se över tilluftsflöden. 3. Kontrollera radiatorventiler.'
+  },
+  {
+    id: 'fault_2',
+    title: 'Dålig luftkvalitet',
+    category: 'Ventilation',
+    guide: '1. Kontrollera filterstatus. 2. Se över CO2-givare. 3. Kontrollera remspänning i fläktar.'
   }
 ];
 

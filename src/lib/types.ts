@@ -33,6 +33,7 @@ export interface Property {
 }
 
 export interface QuizQuestion {
+  id: string;
   question: string;
   options: string[];
   correctAnswerIndex: number;
@@ -45,13 +46,17 @@ export interface Quiz {
   description: string;
   questions: QuizQuestion[];
   progress?: number;
+  installationId?: string;
 }
 
 export interface TechnicalInstallation {
   id: string;
   title: string;
   category: string;
-  content: string;
+  description: string;
+  detailedContent: string;
+  image?: string;
+  links?: { label: string; url: string }[];
 }
 
 export interface CommonFault {

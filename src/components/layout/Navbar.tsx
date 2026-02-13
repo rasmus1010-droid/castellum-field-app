@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, LogOut, User } from 'lucide-react';
+import { Menu, LogOut, User, Settings, Building2, Users, GraduationCap, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -42,7 +42,7 @@ export function Navbar({ role = 'User' }: { role?: string }) {
                 href={item.href}
                 className={cn(
                   "px-3 py-2 text-sm font-medium transition-colors border-b-2",
-                  pathname === item.href 
+                  pathname.startsWith(item.href) 
                     ? "border-primary text-primary" 
                     : "border-transparent text-muted-foreground hover:text-primary"
                 )}
@@ -73,9 +73,12 @@ export function Navbar({ role = 'User' }: { role?: string }) {
                     </Link>
                   ))}
                   {role === 'Admin' && (
-                    <Link href="/admin" className="text-lg font-semibold text-accent py-2">
-                      Administration
-                    </Link>
+                    <div className="pt-4 space-y-2">
+                      <p className="text-xs font-bold text-muted-foreground uppercase px-2">Admin</p>
+                      <Link href="/admin/properties" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Building2 className="h-4 w-4" /> Fastigheter</Link>
+                      <Link href="/admin/users" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Users className="h-4 w-4" /> Användare</Link>
+                      <Link href="/admin/quizzes" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><GraduationCap className="h-4 w-4" /> Utbildningar</Link>
+                    </div>
                   )}
                 </div>
               </SheetContent>
@@ -94,7 +97,7 @@ export function Navbar({ role = 'User' }: { role?: string }) {
               <DropdownMenuItem>Min profil</DropdownMenuItem>
               {role === 'Admin' && (
                 <DropdownMenuItem asChild>
-                  <Link href="/admin">Administration</Link>
+                  <Link href="/admin">Systemadministration</Link>
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />

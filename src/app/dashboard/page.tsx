@@ -3,7 +3,7 @@
 import { mockProperties, mockQuizzes, mockUser } from '@/lib/mock-data';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Building2, GraduationCap, ChevronRight, FileText, CheckCircle2, BookOpen } from 'lucide-react';
+import { Building2, GraduationCap, ChevronRight, FileText, CheckCircle2, BookOpen, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -20,7 +20,7 @@ export default function DashboardPage() {
         </div>
         <Button 
           asChild 
-          className="bg-accent hover:bg-accent/90 text-white font-bold px-8 h-12 shadow-lg hover:shadow-xl transition-all"
+          className="bg-[#008766] hover:bg-[#008766]/90 text-white font-bold px-8 h-12 shadow-lg hover:shadow-xl transition-all"
         >
           <a href="https://www.castellum.se/hyresgastservice/felanmalan/" target="_blank" rel="noopener noreferrer">
             Ny Felanmälan
@@ -28,12 +28,18 @@ export default function DashboardPage() {
         </Button>
       </div>
 
+      {/* Kritiska Notiser */}
+      <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-xl flex items-center gap-3 text-destructive">
+        <AlertCircle className="h-5 w-5" />
+        <span className="text-sm font-semibold">2 brådskande ärenden i Kopparholmen kräver uppmärksamhet.</span>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
         {/* Fastighetssektion */}
         <section className="space-y-6">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-headline font-bold text-primary">Mina Fastigheter</h2>
-            <Link href="/dashboard/properties" className="text-sm font-semibold text-accent hover:underline flex items-center gap-1">
+            <Link href="/dashboard/properties" className="text-sm font-semibold text-[#008766] hover:underline flex items-center gap-1">
               Visa alla <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
@@ -54,9 +60,10 @@ export default function DashboardPage() {
                     <CardContent className="flex-1 p-5 flex flex-col justify-center">
                       <div className="flex justify-between items-start">
                         <div>
-                          <h3 className="font-bold text-lg text-primary group-hover:text-accent transition-colors">{prop.name}</h3>
+                          <h3 className="font-bold text-lg text-primary group-hover:text-[#008766] transition-colors">{prop.name}</h3>
                           <p className="text-sm text-muted-foreground">{prop.address}</p>
                         </div>
+                        <span className="text-[10px] bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-bold">1 öppet ärende</span>
                       </div>
                       <div className="mt-3 flex gap-3">
                         <span className="text-[10px] bg-muted px-2 py-1 rounded-sm uppercase font-bold text-muted-foreground">
@@ -76,18 +83,18 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
               <h2 className="text-2xl font-headline font-bold text-primary">Rekommenderad Utbildning</h2>
-              <div className="flex items-center gap-2 mt-1 text-accent font-medium text-sm">
+              <div className="flex items-center gap-2 mt-1 text-[#008766] font-medium text-sm">
                 <CheckCircle2 className="h-4 w-4" />
                 12 genomförda utbildningar totalt
               </div>
             </div>
-            <Link href="/dashboard/quizzes" className="text-sm font-semibold text-accent hover:underline flex items-center gap-1">
+            <Link href="/dashboard/quizzes" className="text-sm font-semibold text-[#008766] hover:underline flex items-center gap-1">
               Alla kurser <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
           <div className="space-y-4">
-            {mockQuizzes.map(quiz => (
-              <Card key={quiz.id} className="border-none ring-1 ring-border border-l-4 border-l-accent overflow-hidden">
+            {mockQuizzes.slice(0, 2).map(quiz => (
+              <Card key={quiz.id} className="border-none ring-1 ring-border border-l-4 border-l-[#008766] overflow-hidden">
                 <CardHeader className="pb-4">
                   <div className="flex justify-between items-start">
                     <div>
@@ -100,7 +107,7 @@ export default function DashboardPage() {
                   <div className="flex items-center gap-4">
                     <div className="flex items-center gap-1 text-xs text-muted-foreground uppercase font-bold tracking-wider">
                       <FileText className="h-4 w-4" />
-                      {quiz.questions.length > 0 ? `${quiz.questions.length} frågor` : "Info-material"}
+                      {quiz.questions.length} frågor
                     </div>
                   </div>
                   <div className="flex gap-2 w-full sm:w-auto">
