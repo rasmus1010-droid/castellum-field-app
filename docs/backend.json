@@ -1,501 +1,88 @@
+
 {
   "entities": {
     "UserProfile": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "UserProfile",
       "type": "object",
-      "description": "Represents a user's profile information, roles, and assigned properties within the application. User authentication details are managed externally.",
+      "description": "Information om en anställd på Castellum.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the UserProfile entity."
-        },
-        "email": {
-          "type": "string",
-          "description": "The user's email address, used for identification.",
-          "format": "email"
-        },
-        "firstName": {
-          "type": "string",
-          "description": "The first name of the user."
-        },
-        "lastName": {
-          "type": "string",
-          "description": "The last name of the user."
-        },
-        "role": {
-          "type": "string",
-          "description": "The assigned role of the user (e.g., 'Admin', 'User')."
-        },
-        "assignedPropertyIds": {
-          "type": "array",
-          "description": "References to properties assigned to this user. (Relationship: UserProfile N:N Property)",
-          "items": {
-            "type": "string"
-          }
-        }
+        "id": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["Admin", "User"] },
+        "position": { "type": "string" },
+        "assignedProperties": { "type": "array", "items": { "type": "string" } }
       },
-      "required": [
-        "id",
-        "email",
-        "role"
-      ]
+      "required": ["id", "email", "role"]
     },
     "Property": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Property",
       "type": "object",
-      "description": "Represents a physical property managed within the system, often associated with floor plans and technical documentation.",
+      "description": "En fysisk fastighet i Castellums bestånd.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Property entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "The common name of the property."
-        },
-        "address": {
-          "type": "string",
-          "description": "The physical address of the property."
-        },
-        "description": {
-          "type": "string",
-          "description": "A detailed description of the property."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp when the property record was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when the property record was last updated.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "name"
-      ]
-    },
-    "FloorPlan": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "FloorPlan",
-      "type": "object",
-      "description": "Represents a digital floor plan associated with a specific property, often containing interactive marked areas.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the FloorPlan entity."
-        },
-        "propertyId": {
-          "type": "string",
-          "description": "Reference to the Property this floor plan belongs to. (Relationship: Property 1:N FloorPlan)"
-        },
-        "name": {
-          "type": "string",
-          "description": "The name or title of the floor plan (e.g., 'Ground Floor', 'Level 2')."
-        },
-        "imageUrl": {
-          "type": "string",
-          "description": "URL to the uploaded image file of the floor plan.",
-          "format": "uri"
-        },
-        "version": {
-          "type": "number",
-          "description": "Version number of the floor plan, useful for tracking updates."
-        },
-        "uploadedAt": {
-          "type": "string",
-          "description": "Timestamp when the floor plan image was uploaded.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "propertyId",
-        "name",
-        "imageUrl"
-      ]
-    },
-    "MarkedArea": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "MarkedArea",
-      "type": "object",
-      "description": "Represents an interactive hotspot on a FloorPlan that, when clicked, provides detailed technical information.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the MarkedArea entity."
-        },
-        "floorPlanId": {
-          "type": "string",
-          "description": "Reference to the FloorPlan this marked area is on. (Relationship: FloorPlan 1:N MarkedArea)"
-        },
-        "name": {
-          "type": "string",
-          "description": "A descriptive name for the marked area (e.g., 'HVAC Unit', 'Electrical Panel')."
-        },
-        "description": {
-          "type": "string",
-          "description": "A short description of what the marked area represents."
-        },
-        "coordinates": {
-          "type": "string",
-          "description": "A string representation of the coordinates or shape defining the marked area on the floor plan image (e.g., JSON string for SVG path data or x,y,width,height)."
-        },
-        "technicalDocumentationId": {
-          "type": "string",
-          "description": "Reference to the TechnicalDocumentation entity providing details for this marked area. (Relationship: MarkedArea 1:1 TechnicalDocumentation)"
-        }
-      },
-      "required": [
-        "id",
-        "floorPlanId",
-        "name",
-        "coordinates",
-        "technicalDocumentationId"
-      ]
-    },
-    "TechnicalDocumentation": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "TechnicalDocumentation",
-      "type": "object",
-      "description": "Represents structured technical content, typically stored in markdown format, related to installations or common faults.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the TechnicalDocumentation entity."
-        },
-        "title": {
-          "type": "string",
-          "description": "The title of the technical documentation article."
-        },
-        "content": {
-          "type": "string",
-          "description": "The main content of the documentation, typically in markdown format."
-        },
-        "category": {
-          "type": "string",
-          "description": "The category of the documentation (e.g., 'Klimatskalet', 'El', 'Värme', 'Common Faults')."
-        },
-        "relatedImageUrls": {
-          "type": "array",
-          "description": "URLs to supplementary images embedded within or related to the documentation content.",
-          "items": {
-            "type": "string"
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "address": { "type": "string" },
+        "city": { "type": "string" },
+        "businessArea": { "type": "string" },
+        "district": { "type": "string" },
+        "thumbnail": { "type": "string" },
+        "ueContactListId": { "type": "string" },
+        "personnel": {
+          "type": "object",
+          "properties": {
+            "propertyManager": { "type": "string" },
+            "technicalManager": { "type": "string" },
+            "assistantTechnicalManager": { "type": "string" },
+            "commercialManager": { "type": "string" },
+            "assistantCommercialManager": { "type": "string" }
           }
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp when the documentation was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when the documentation was last updated.",
-          "format": "date-time"
         }
       },
-      "required": [
-        "id",
-        "title",
-        "content",
-        "category"
-      ]
+      "required": ["id", "name", "address"]
     },
-    "Quiz": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Quiz",
+    "UEContactList": {
+      "title": "UEContactList",
       "type": "object",
-      "description": "Represents a learning quiz, consisting of multiple-choice questions.",
+      "description": "En lista med underentreprenörer för ett område eller fastighet.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Quiz entity."
-        },
-        "title": {
-          "type": "string",
-          "description": "The title of the quiz."
-        },
-        "description": {
-          "type": "string",
-          "description": "A brief description of the quiz content or objectives."
-        },
-        "questionIds": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "businessArea": { "type": "string" },
+        "district": { "type": "string" },
+        "propertyId": { "type": "string" },
+        "contacts": {
           "type": "array",
-          "description": "References to the Question entities that belong to this quiz. (Relationship: Quiz 1:N Question)",
           "items": {
-            "type": "string"
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "service": { "type": "string" },
+              "company": { "type": "string" },
+              "phone": { "type": "string" },
+              "email": { "type": "string" }
+            }
           }
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp when the quiz was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when the quiz was last updated.",
-          "format": "date-time"
         }
       },
-      "required": [
-        "id",
-        "title",
-        "questionIds"
-      ]
-    },
-    "Question": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Question",
-      "type": "object",
-      "description": "Represents a single multiple-choice question within a quiz, including options and an explanation.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Question entity."
-        },
-        "quizId": {
-          "type": "string",
-          "description": "Reference to the Quiz this question belongs to. (Relationship: Quiz 1:N Question)"
-        },
-        "text": {
-          "type": "string",
-          "description": "The text of the question."
-        },
-        "options": {
-          "type": "array",
-          "description": "An ordered list of possible answers for the question.",
-          "items": {
-            "type": "string"
-          }
-        },
-        "correctOptionIndex": {
-          "type": "number",
-          "description": "The 0-indexed position of the correct answer within the 'options' array."
-        },
-        "explanation": {
-          "type": "string",
-          "description": "An explanation for the correct answer, shown after the quiz."
-        }
-      },
-      "required": [
-        "id",
-        "quizId",
-        "text",
-        "options",
-        "correctOptionIndex"
-      ]
-    },
-    "QuizAttempt": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "QuizAttempt",
-      "type": "object",
-      "description": "Records a user's attempt at a specific quiz, including their score and chosen answers.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the QuizAttempt entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to the UserProfile who made the attempt. (Relationship: UserProfile 1:N QuizAttempt)"
-        },
-        "quizId": {
-          "type": "string",
-          "description": "Reference to the Quiz that was attempted. (Relationship: Quiz 1:N QuizAttempt)"
-        },
-        "score": {
-          "type": "number",
-          "description": "The score achieved by the user for this attempt (e.g., number of correct answers or percentage)."
-        },
-        "attemptedAt": {
-          "type": "string",
-          "description": "Timestamp when the quiz attempt was completed.",
-          "format": "date-time"
-        },
-        "chosenOptionIndices": {
-          "type": "array",
-          "description": "An ordered list of 0-indexed options chosen by the user, corresponding to the order of questions in the Quiz.questionIds array at the time of the attempt.",
-          "items": {
-            "type": "number"
-          }
-        },
-        "totalQuestions": {
-          "type": "number",
-          "description": "The total number of questions in the quiz at the time of this attempt, for historical context."
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "quizId",
-        "score",
-        "attemptedAt",
-        "chosenOptionIndices",
-        "totalQuestions"
-      ]
+      "required": ["id", "name", "contacts"]
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
+    "providers": ["password"]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Stores user profiles, including their role (e.g., 'Admin', 'User') and a list of assigned property IDs. The `userId` matches `request.auth.uid`. Admin status is determined by the `role` field within this document.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user, matching Firebase Authentication's UID."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/properties/{propertyId}",
-        "definition": {
-          "entityName": "Property",
-          "schema": {
-            "$ref": "#/backend/entities/Property"
-          },
-          "description": "Stores details for each physical property. Includes denormalized `assignedUserIds` (an array of UIDs) for authorization independence and efficient querying of properties assigned to a specific user. This supports QAPs for listing assigned properties.",
-          "params": [
-            {
-              "name": "propertyId",
-              "description": "The unique identifier for the property."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/properties/{propertyId}/floorPlans/{floorPlanId}",
-        "definition": {
-          "entityName": "FloorPlan",
-          "schema": {
-            "$ref": "#/backend/entities/FloorPlan"
-          },
-          "description": "Stores floor plan details for a specific property. Includes denormalized `propertyId` (matching parent) and `propertyAssignedUserIds` (copied from the parent Property) for robust authorization independence.",
-          "params": [
-            {
-              "name": "propertyId",
-              "description": "The unique identifier for the parent property."
-            },
-            {
-              "name": "floorPlanId",
-              "description": "The unique identifier for the floor plan."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/properties/{propertyId}/floorPlans/{floorPlanId}/markedAreas/{markedAreaId}",
-        "definition": {
-          "entityName": "MarkedArea",
-          "schema": {
-            "$ref": "#/backend/entities/MarkedArea"
-          },
-          "description": "Stores interactive marked areas on a specific floor plan. Includes denormalized `propertyId` (from grandparent), `floorPlanId` (from parent), and `propertyAssignedUserIds` (copied from the grandparent Property) for authorization independence.",
-          "params": [
-            {
-              "name": "propertyId",
-              "description": "The unique identifier for the grandparent property."
-            },
-            {
-              "name": "floorPlanId",
-              "description": "The unique identifier for the parent floor plan."
-            },
-            {
-              "name": "markedAreaId",
-              "description": "The unique identifier for the marked area."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/technical_documentation/{technicalDocumentationId}",
-        "definition": {
-          "entityName": "TechnicalDocumentation",
-          "schema": {
-            "$ref": "#/backend/entities/TechnicalDocumentation"
-          },
-          "description": "Stores structured technical content (e.g., markdown articles). Accessible by all authenticated users for reading. Admins have write access.",
-          "params": [
-            {
-              "name": "technicalDocumentationId",
-              "description": "The unique identifier for the technical documentation article."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/quizzes/{quizId}",
-        "definition": {
-          "entityName": "Quiz",
-          "schema": {
-            "$ref": "#/backend/entities/Quiz"
-          },
-          "description": "Stores definitions for learning quizzes. Accessible by all authenticated users for reading. Admins have write access.",
-          "params": [
-            {
-              "name": "quizId",
-              "description": "The unique identifier for the quiz."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/quizzes/{quizId}/questions/{questionId}",
-        "definition": {
-          "entityName": "Question",
-          "schema": {
-            "$ref": "#/backend/entities/Question"
-          },
-          "description": "Stores individual questions belonging to a specific quiz. Accessible by all authenticated users as part of a quiz. Admins have write access.",
-          "params": [
-            {
-              "name": "quizId",
-              "description": "The unique identifier for the parent quiz."
-            },
-            {
-              "name": "questionId",
-              "description": "The unique identifier for the question."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/quizAttempts/{quizAttemptId}",
-        "definition": {
-          "entityName": "QuizAttempt",
-          "schema": {
-            "$ref": "#/backend/entities/QuizAttempt"
-          },
-          "description": "Records a user's attempt at a quiz. This data is private to the user, with `userId` in the path ensuring path-based ownership. Includes `userId` and `quizId` explicitly in the document for easy contextual lookups.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user who made the attempt."
-            },
-            {
-              "name": "quizAttemptId",
-              "description": "The unique identifier for the quiz attempt."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The Firestore structure for Driftkartan prioritizes secure, scalable, and easily debuggable authorization, adhering strictly to the provided design principles. The core strategy is **Authorization Independence** achieved through strategic denormalization and **Structural Segregation** to simplify security rules.1.  **Authorization Independence & Denormalization:**\n    *   **Property Access**: Access to `Property`, `FloorPlan`, and `MarkedArea` documents is managed by denormalizing `assignedUserIds` into the respective documents. Each `Property` document will contain an `assignedUserIds` array (list of UIDs) which directly specifies who has access. This eliminates the need for `get()` operations on a `UserProfile` document to determine access rights for properties, ensuring atomic operations and simplifying rules. For `FloorPlan` and `MarkedArea` (subcollections of `Property`), the `propertyAssignedUserIds` array is further denormalized from their parent `Property` (or grandparent `Property`), ensuring that rules can evaluate access without traversing parent documents via `get()` calls.\n    *   **Role-Based Access (DBAC)**: User roles (`Admin`, `User`) are stored directly within the user's `UserProfile` document at `/users/{userId}.role`. Admin authorization is determined by a self-referential `get()` call to `get(/users/$(request.auth.uid)).data.role == 'Admin'`. This is a lookup of the requesting user's own attributes, not a dependency on a separate document's data for hierarchical authorization, thus aligning with the 'Authorization Independence' principle's intent to avoid complex inter-document dependencies.\n\n2.  **Structural Segregation (Homogeneous Security Posture):**\n    *   Each collection and subcollection is designed to hold documents with a uniform security posture. For example, all documents within `/properties/{propertyId}/floorPlans/{floorPlanId}/markedAreas` share the same access rules, based on the denormalized `propertyAssignedUserIds` field. This significantly simplifies Firestore security rules by moving complexity from logical conditions to structural organization.\n\n3.  **QAPs (Rules are not Filters):**\n    *   **Assigned Properties**: To enable users to list *only* the properties they are assigned to, the `Property` entity includes the `assignedUserIds` array. This allows for efficient `list` queries using `collection('properties').where('assignedUserIds', 'array-contains', request.auth.uid)` which are securely enforced by rules without acting as filters.\n    *   **User-Owned Data**: `QuizAttempt` documents are stored in `/users/{userId}/quizAttempts/{quizAttemptId}`, which inherently restricts `list` and `read` operations to the `request.auth.uid` by matching the `userId` wildcard in the path, ensuring efficient and secure queries for a user's own attempts.\n\n4.  **Access Modeling & Invariants:**\n    *   **Private Data**: User profiles (`/users/{userId}`) and user-specific quiz attempts (`/users/{userId}/quizAttempts/{quizAttemptId}`) are structured using path-based ownership, making access control straightforward.\n    *   **Hierarchical & Nested Data**: Properties, floor plans, and marked areas follow a clear hierarchical structure (`/properties/{propertyId}/floorPlans/{floorPlanId}/markedAreas/{markedAreaId}`), with denormalized authorization fields. Quizzes and questions similarly follow `/quizzes/{quizId}/questions/{questionId}`.\n    *   **Timestamps & Ownership**: `createdAt`, `updatedAt`, `ownerId`, `userId` fields are consistently included in schemas where appropriate, and their integrity will be enforced by security rules.\n\n5.  **Data Clarity and Predictability:**\n    *   Consistent, semantic naming conventions are used for collections (`users`, `properties`, `floorPlans`, `markedAreas`, `technical_documentation`, `quizzes`, `questions`, `quizAttempts`) and wildcards (`userId`, `propertyId`, `floorPlanId`, `markedAreaId`, `technicalDocumentationId`, `quizId`, `questionId`, `quizAttemptId`). This enhances readability and debuggability of both the database structure and security rules."
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Användarprofiler."
+    },
+    "/properties/{propertyId}": {
+      "schema": "Property",
+      "description": "Fastighetsregister."
+    },
+    "/ue_contact_lists/{listId}": {
+      "schema": "UEContactList",
+      "description": "Register över underentreprenörer."
+    }
   }
 }

@@ -7,8 +7,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Save, Plus, Trash2, Search } from 'lucide-react';
+import { ArrowLeft, Save, Plus, Trash2, Search, Loader2 } from 'lucide-react';
 import { mockProperties } from '@/lib/mock-data';
+import { collection, doc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 
 interface ContactRow {
@@ -24,6 +27,8 @@ const INITIAL_SERVICES = ['Hiss', 'Rörmokare', 'Snickare', 'Elektriker', 'Kyla'
 
 export default function NewUEList() {
   const router = useRouter();
+  const db = useFirestore();
+  const [isSaving, setIsSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPropertyId, setSelectedPropertyId] = useState('');
   const [listName, setListName] = useState('');
@@ -67,11 +72,21 @@ export default function NewUEList() {
   };
 
   const handleSave = () => {
-    console.log("Saving UE List:", {
+    if (!selectedPropertyId || !listName || !db) return;
+    
+    setIsSaving(true);
+    const colRef = collection(db, 'ue_contact_lists');
+    
+    addDocumentNonBlocking(colRef, {
       name: listName,
       propertyId: selectedPropertyId,
-      contacts
+      businessArea: selectedProperty?.businessArea || '',
+      district: selectedProperty?.district || '',
+      contacts: contacts.map(({ id, isCustom, ...rest }) => rest),
+      createdAt: new Date().toISOString()
     });
+
+    // Vi navigerar tillbaka direkt eftersom addDocumentNonBlocking är optimistisk
     router.push('/admin/ue-contacts');
   };
 
@@ -84,8 +99,12 @@ export default function NewUEList() {
           </Button>
           <h1 className="text-3xl font-headline font-bold text-primary">Skapa Ny UE-Lista</h1>
         </div>
-        <Button onClick={handleSave} className="bg-accent hover:bg-accent/90" disabled={!selectedPropertyId || !listName}>
-          <Save className="mr-2 h-4 w-4" />
+        <Button 
+          onClick={handleSave} 
+          className="bg-accent hover:bg-accent/90" 
+          disabled={!selectedPropertyId || !listName || isSaving}
+        >
+          {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
           Spara Lista
         </Button>
       </div>

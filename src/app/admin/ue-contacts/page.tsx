@@ -7,12 +7,27 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Search, Edit2, Trash2, ArrowLeft } from 'lucide-react';
-import { mockUEContactLists } from '@/lib/mock-data';
+import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2 } from 'lucide-react';
+import { collection, deleteDoc, doc } from 'firebase/firestore';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 
 export default function AdminUEContacts() {
-  const [lists, setLists] = useState(mockUEContactLists);
+  const db = useFirestore();
+  const ueQuery = useMemoFirebase(() => db ? collection(db, 'ue_contact_lists') : null, [db]);
+  const { data: lists, isLoading } = useCollection(ueQuery);
+  const [filterText, setFilterText] = useState('');
+
+  const handleDelete = (id: string) => {
+    if (!db) return;
+    deleteDocumentNonBlocking(doc(db, 'ue_contact_lists', id));
+  };
+
+  const filteredLists = lists?.filter(l => 
+    l.name.toLowerCase().includes(filterText.toLowerCase()) ||
+    l.businessArea.toLowerCase().includes(filterText.toLowerCase())
+  ) || [];
 
   return (
     <div className="space-y-6">
@@ -41,56 +56,67 @@ export default function AdminUEContacts() {
                 <Label>Sök lista</Label>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input className="pl-9" placeholder="Namn eller område..." />
+                  <Input 
+                    className="pl-9" 
+                    placeholder="Namn eller område..." 
+                    value={filterText}
+                    onChange={(e) => setFilterText(e.target.value)}
+                  />
                 </div>
-              </div>
-              <div className="space-y-2">
-                <Label>Affärsområde</Label>
-                <Input placeholder="T.ex. Väst" />
               </div>
             </CardContent>
           </Card>
         </div>
 
         <div className="md:col-span-3 space-y-6">
-          {lists.map(list => (
-            <Card key={list.id} className="overflow-hidden shadow-md">
-              <CardHeader className="bg-[#12332e] text-white flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-xl">{list.name}</CardTitle>
-                  <CardDescription className="text-white/70">
-                    {list.businessArea} • {list.district}
-                  </CardDescription>
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="secondary" size="sm" className="bg-white/10 hover:bg-white/20 border-none text-white"><Edit2 className="h-4 w-4" /></Button>
-                  <Button variant="destructive" size="sm"><Trash2 className="h-4 w-4" /></Button>
-                </div>
-              </CardHeader>
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/50">
-                      <TableHead className="font-bold">Tjänst</TableHead>
-                      <TableHead className="font-bold">Företag</TableHead>
-                      <TableHead className="font-bold">Telefon</TableHead>
-                      <TableHead className="font-bold">E-post</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {list.contacts.map(contact => (
-                      <TableRow key={contact.id} className="hover:bg-accent/5">
-                        <TableCell className="font-bold text-primary">{contact.service}</TableCell>
-                        <TableCell>{contact.company}</TableCell>
-                        <TableCell>{contact.phone}</TableCell>
-                        <TableCell>{contact.email}</TableCell>
+          {isLoading ? (
+            <div className="flex items-center justify-center h-64">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : filteredLists.length === 0 ? (
+            <div className="text-center p-12 border-2 border-dashed rounded-xl text-muted-foreground">
+              Inga UE-listor hittades. Skapa en ny för att komma igång.
+            </div>
+          ) : (
+            filteredLists.map(list => (
+              <Card key={list.id} className="overflow-hidden shadow-md">
+                <CardHeader className="bg-[#12332e] text-white flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle className="text-xl">{list.name}</CardTitle>
+                    <CardDescription className="text-white/70">
+                      {list.businessArea} • {list.district}
+                    </CardDescription>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="secondary" size="sm" className="bg-white/10 hover:bg-white/20 border-none text-white"><Edit2 className="h-4 w-4" /></Button>
+                    <Button variant="destructive" size="sm" onClick={() => handleDelete(list.id)}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/50">
+                        <TableHead className="font-bold">Tjänst</TableHead>
+                        <TableHead className="font-bold">Företag</TableHead>
+                        <TableHead className="font-bold">Telefon</TableHead>
+                        <TableHead className="font-bold">E-post</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          ))}
+                    </TableHeader>
+                    <TableBody>
+                      {list.contacts?.map((contact: any, idx: number) => (
+                        <TableRow key={idx} className="hover:bg-accent/5">
+                          <TableCell className="font-bold text-primary">{contact.service}</TableCell>
+                          <TableCell>{contact.company}</TableCell>
+                          <TableCell>{contact.phone}</TableCell>
+                          <TableCell>{contact.email}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            ))
+          )}
         </div>
       </div>
     </div>
