@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -6,8 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { adminGenerateQuizQuestions } from '@/ai/flows/admin-generate-quiz-questions';
-import { Building2, Users, GraduationCap, Sparkles, Loader2, CheckCircle2, Phone, Database } from 'lucide-react';
-import { mockProperties } from '@/lib/mock-data';
+import { Building2, Users, GraduationCap, Sparkles, Loader2, CheckCircle2, Phone, Database, UserPlus } from 'lucide-react';
+import { mockProperties, mockEmployees } from '@/lib/mock-data';
 import { useFirestore, useUser } from '@/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
@@ -16,7 +15,8 @@ import Link from 'next/link';
 export default function AdminDashboard() {
   const [docContent, setDocContent] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isSeeding, setIsSeeding] = useState(false);
+  const [isSeedingProperties, setIsSeedingProperties] = useState(false);
+  const [isSeedingUsers, setIsSeedingUsers] = useState(false);
   const [generatedQuestions, setGeneratedQuestions] = useState<any[]>([]);
   
   const db = useFirestore();
@@ -42,7 +42,7 @@ export default function AdminDashboard() {
 
   const handleSeedProperties = async () => {
     if (!db || !user) return;
-    setIsSeeding(true);
+    setIsSeedingProperties(true);
     try {
       for (const prop of mockProperties) {
         await setDoc(doc(db, 'properties', prop.id), {
@@ -63,7 +63,34 @@ export default function AdminDashboard() {
         description: "Kunde inte importera fastigheter.",
       });
     } finally {
-      setIsSeeding(false);
+      setIsSeedingProperties(false);
+    }
+  };
+
+  const handleSeedUsers = async () => {
+    if (!db || !user) return;
+    setIsSeedingUsers(true);
+    try {
+      for (const emp of mockEmployees) {
+        await setDoc(doc(db, 'users', emp.id), {
+          ...emp,
+          updatedAt: new Date().toISOString(),
+          createdBy: user.uid
+        }, { merge: true });
+      }
+      toast({
+        title: "Användare tillagda!",
+        description: `${mockEmployees.length} användarprofiler har importerats till databasen.`,
+      });
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Ett fel uppstod",
+        description: "Kunde inte importera användare.",
+      });
+    } finally {
+      setIsSeedingUsers(false);
     }
   };
 
@@ -74,15 +101,26 @@ export default function AdminDashboard() {
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Systemadministration</h1>
           <p className="text-muted-foreground">Hantera fastigheter, personal och underentreprenörer.</p>
         </div>
-        <Button 
-          variant="outline" 
-          onClick={handleSeedProperties} 
-          disabled={isSeeding || isUserLoading}
-          className="gap-2 border-accent text-accent hover:bg-accent/5"
-        >
-          {isSeeding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
-          Seed Fastigheter ({mockProperties.length})
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={handleSeedUsers} 
+            disabled={isSeedingUsers || isUserLoading}
+            className="gap-2 border-primary text-primary hover:bg-primary/5"
+          >
+            {isSeedingUsers ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
+            Seed Användare ({mockEmployees.length})
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={handleSeedProperties} 
+            disabled={isSeedingProperties || isUserLoading}
+            className="gap-2 border-accent text-accent hover:bg-accent/5"
+          >
+            {isSeedingProperties ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
+            Seed Fastigheter ({mockProperties.length})
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

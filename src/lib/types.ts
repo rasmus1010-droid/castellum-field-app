@@ -14,6 +14,10 @@ export interface UserProfile {
   role: Role;
   position?: PersonnelPosition;
   assignedProperties: string[];
+  phone?: string;
+  mobile?: string;
+  businessArea?: string;
+  region?: string;
 }
 
 export interface UEContact {
