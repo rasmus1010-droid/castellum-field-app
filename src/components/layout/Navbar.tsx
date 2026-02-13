@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from 'next/link';
@@ -7,8 +6,6 @@ import { LayoutDashboard, Building2, BookOpen, GraduationCap, Settings, LogOut, 
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
-import Image from 'next/image';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -23,7 +20,6 @@ const adminItems = [
 
 export function Navbar({ role = 'User' }: { role?: string }) {
   const pathname = usePathname();
-  const logoConfig = PlaceHolderImages.find(img => img.id === 'castellum-logo');
 
   const NavLinks = ({ mobile = false }: { mobile?: boolean }) => (
     <>
@@ -66,16 +62,17 @@ export function Navbar({ role = 'User' }: { role?: string }) {
     <nav className="sticky top-0 z-50 w-full border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60">
       <div className="container mx-auto px-4 flex h-16 items-center justify-between">
         <div className="flex items-center gap-8">
-          <Link href="/dashboard" className="flex items-center gap-4">
-            {logoConfig && (
-              <Image 
-                src={logoConfig.imageUrl} 
-                alt="Castellum Logo" 
-                width={120} 
-                height={32} 
-                className="object-contain"
+          <Link href="/dashboard" className="flex items-center gap-2">
+            <div className="w-6 h-6 flex-shrink-0">
+              <img 
+                src="/logga.png" 
+                alt="Logo" 
+                className="w-full h-full object-contain"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
               />
-            )}
+            </div>
             <span className="font-headline font-bold text-xl text-primary tracking-tight">DRIFTKARTAN</span>
           </Link>
           <div className="hidden md:flex items-center gap-2">

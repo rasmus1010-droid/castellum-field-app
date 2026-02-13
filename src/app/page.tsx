@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -8,16 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import Image from 'next/image';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 export default function LandingPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
-
-  const logoConfig = PlaceHolderImages.find(img => img.id === 'castellum-logo');
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,17 +29,18 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <header className="container mx-auto py-8 px-4 flex justify-between items-center">
-        <div className="flex items-center gap-4">
-          {logoConfig && (
-            <Image 
-              src={logoConfig.imageUrl} 
-              alt="Castellum Logo" 
-              width={160} 
-              height={50} 
-              className="object-contain"
-              priority
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 flex-shrink-0">
+            <img 
+              src="/logga.png" 
+              alt="Castellum Logotyp" 
+              className="w-full h-full object-contain"
+              onError={(e) => {
+                // Fallback om bilden inte hittas
+                e.currentTarget.style.display = 'none';
+              }}
             />
-          )}
+          </div>
           <span className="font-headline font-bold text-2xl text-primary tracking-tighter uppercase">DRIFTKARTAN</span>
         </div>
       </header>
@@ -83,7 +79,7 @@ export default function LandingPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="password" className="text-primary font-semibold">Lösenord</Label>
-                    <a href="#" className="text-xs text-destructive hover:underline font-bold">Glömt lösenord?</a>
+                    <button type="button" className="text-xs text-red-600 hover:underline font-bold">Glömt lösenord?</button>
                   </div>
                   <Input 
                     id="password" 
