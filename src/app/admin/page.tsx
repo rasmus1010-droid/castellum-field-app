@@ -1,13 +1,11 @@
-
 "use client";
 
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { adminGenerateQuizQuestions } from '@/ai/flows/admin-generate-quiz-questions';
-import { Building2, Users, GraduationCap, Sparkles, Plus, Loader2, CheckCircle2 } from 'lucide-react';
+import { Building2, Users, GraduationCap, Sparkles, Loader2, CheckCircle2, Phone } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AdminDashboard() {
@@ -37,11 +35,11 @@ export default function AdminDashboard() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Systemadministration</h1>
-          <p className="text-muted-foreground">Hantera fastigheter, användare och utbildningsmaterial.</p>
+          <p className="text-muted-foreground">Hantera fastigheter, personal och underentreprenörer.</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="hover:border-accent transition-colors cursor-pointer" asChild>
           <Link href="/admin/properties">
             <CardHeader>
@@ -56,7 +54,16 @@ export default function AdminDashboard() {
             <CardHeader>
               <Users className="h-8 w-8 text-primary mb-2" />
               <CardTitle>Användare</CardTitle>
-              <CardDescription>Hantera personal och deras fastighetsbehörigheter.</CardDescription>
+              <CardDescription>Hantera personal och deras roller.</CardDescription>
+            </CardHeader>
+          </Link>
+        </Card>
+        <Card className="hover:border-accent transition-colors cursor-pointer" asChild>
+          <Link href="/admin/ue-contacts">
+            <CardHeader>
+              <Phone className="h-8 w-8 text-primary mb-2" />
+              <CardTitle>Kontaktuppgifter UE</CardTitle>
+              <CardDescription>Hantera listor för underentreprenörer.</CardDescription>
             </CardHeader>
           </Link>
         </Card>
@@ -65,7 +72,7 @@ export default function AdminDashboard() {
             <CardHeader>
               <GraduationCap className="h-8 w-8 text-primary mb-2" />
               <CardTitle>Utbildningar</CardTitle>
-              <CardDescription>Skapa quiz och kursmaterial för drifttekniker.</CardDescription>
+              <CardDescription>Skapa quiz och kursmaterial.</CardDescription>
             </CardHeader>
           </Link>
         </Card>
@@ -80,7 +87,7 @@ export default function AdminDashboard() {
           <Card className="border-accent/30 bg-accent/5">
             <CardHeader>
               <CardTitle className="text-lg">Generera frågor från text</CardTitle>
-              <CardDescription>Klistra in teknisk dokumentation eller bildtexter för att automatiskt skapa quiz-frågor.</CardDescription>
+              <CardDescription>Klistra in teknisk dokumentation för att automatiskt skapa quiz-frågor.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <Textarea 
@@ -97,7 +104,7 @@ export default function AdminDashboard() {
                 {isGenerating ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Analyserar dokumentation...
+                    Analyserar...
                   </>
                 ) : (
                   <>

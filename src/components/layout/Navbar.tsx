@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, LogOut, User, Settings, Building2, Users, GraduationCap, FileText } from 'lucide-react';
+import { Menu, LogOut, User, Building2, Users, GraduationCap, Phone, Info, HelpCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -27,12 +27,12 @@ export function Navbar({ role = 'User' }: { role?: string }) {
             <div className="w-8 h-8 relative">
               <Image 
                 src="/logga.png" 
-                alt="Castellum C" 
+                alt="Castellum Logo" 
                 fill
                 className="object-contain"
               />
             </div>
-            <span className="font-headline font-bold text-lg text-primary tracking-tight hidden sm:block uppercase">DRIFTKARTAN</span>
+            <span className="font-headline font-bold text-lg text-[#12332e] tracking-tight hidden sm:block uppercase">DRIFTKARTAN</span>
           </Link>
           
           <div className="hidden lg:flex items-center gap-1">
@@ -76,8 +76,8 @@ export function Navbar({ role = 'User' }: { role?: string }) {
                     <div className="pt-4 space-y-2">
                       <p className="text-xs font-bold text-muted-foreground uppercase px-2">Admin</p>
                       <Link href="/admin/properties" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Building2 className="h-4 w-4" /> Fastigheter</Link>
-                      <Link href="/admin/users" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Users className="h-4 w-4" /> Användare</Link>
-                      <Link href="/admin/quizzes" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><GraduationCap className="h-4 w-4" /> Utbildningar</Link>
+                      <Link href="/admin/ue-contacts" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Phone className="h-4 w-4" /> UE-Kontakter</Link>
+                      <Link href="/admin/users" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Users className="h-4 w-4" /> Personal</Link>
                     </div>
                   )}
                 </div>

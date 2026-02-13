@@ -1,19 +1,48 @@
-import { Property, Quiz, TechnicalInstallation, CommonFault, Contact, UserProfile } from './types';
+import { Property, Quiz, TechnicalInstallation, CommonFault, UserProfile, UEContactList } from './types';
 
 export const mockUser: UserProfile = {
   id: 'user_1',
   email: 'drifttekniker@castellum.se',
   name: 'Anders Andersson',
   role: 'User',
+  position: 'Teknisk förvaltare',
   assignedProperties: ['prop_1', 'prop_2']
 };
+
+export const mockEmployees: UserProfile[] = [
+  { id: 'emp_1', name: 'Erik Eriksson', email: 'erik@castellum.se', role: 'User', position: 'Fastighetsansvarig', assignedProperties: [] },
+  { id: 'emp_2', name: 'Maria Larsson', email: 'maria@castellum.se', role: 'User', position: 'Teknisk förvaltare', assignedProperties: [] },
+  { id: 'emp_3', name: 'Sven Svensson', email: 'sven@castellum.se', role: 'User', position: 'Kommersiell förvaltare', assignedProperties: [] },
+  { id: 'emp_4', name: 'Anna Berg', email: 'anna@castellum.se', role: 'User', position: 'Biträdande teknisk förvaltare', assignedProperties: [] },
+];
+
+export const mockUEContactLists: UEContactList[] = [
+  {
+    id: 'ue_1',
+    name: 'Gbg - Gamlestaden Service',
+    businessArea: 'Väst',
+    district: 'Gamlestaden',
+    contacts: [
+      { id: 'c1', service: 'Hiss', company: 'Kone', phone: '020-123 456', email: 'service@kone.se' },
+      { id: 'c2', service: 'Kyla', company: 'Carrier', phone: '08-555 123', email: 'drift@carrier.se' }
+    ]
+  }
+];
 
 export const mockProperties: Property[] = [
   {
     id: 'prop_1',
     name: 'Gamlestaden 1:1',
-    address: 'Gamlestadsvägen 2, Göteborg',
+    address: 'Gamlestadsvägen 2',
+    city: 'Göteborg',
+    businessArea: 'Väst',
+    district: 'Gamlestaden',
     thumbnail: 'https://picsum.photos/seed/cast1/400/300',
+    personnel: {
+      propertyManager: 'emp_1',
+      technicalManager: 'emp_2'
+    },
+    ueContactListId: 'ue_1',
     floorPlans: [
       {
         id: 'fp_1',
@@ -35,8 +64,15 @@ export const mockProperties: Property[] = [
   {
     id: 'prop_2',
     name: 'Kopparholmen',
-    address: 'Sveavägen 45, Stockholm',
+    address: 'Sveavägen 45',
+    city: 'Stockholm',
+    businessArea: 'Stockholm Norr',
+    district: 'City',
     thumbnail: 'https://picsum.photos/seed/cast2/400/300',
+    personnel: {
+      propertyManager: 'emp_1',
+      technicalManager: 'emp_2'
+    },
     floorPlans: [
       {
         id: 'fp_2',
@@ -84,38 +120,6 @@ export const mockInstallations: TechnicalInstallation[] = [
     description: 'Komfortkyla och processkyla via fläktkonvektorer och kylbafflar.',
     detailedContent: 'Systemet omfattar kylmaskiner, frikyla och distribution. Vi fokuserar på effektiv drift av kylbafflar för att undvika kondensproblem.',
     image: 'https://picsum.photos/seed/kyla/800/600'
-  },
-  {
-    id: 'ventilation',
-    title: 'Ventilation',
-    category: 'VVS',
-    description: 'FTX-system, luftflöden och styrning baserat på CO₂-nivåer.',
-    detailedContent: 'Luftbehandlingsaggregat (LB-aggregat) med värmeåtervinning. Vi mäter koldioxidhalter för att styra flöden efter behov (VAV).',
-    image: 'https://picsum.photos/seed/vent/800/600'
-  },
-  {
-    id: 'el-system',
-    title: 'El-system',
-    category: 'El',
-    description: 'Abonnemang, ansvarsfördelning och skillnaden på gemensam vs egen el.',
-    detailedContent: 'Hantering av ställverk, säkringar och mätning. Förståelse för hur hyresgästens förbrukning skiljer sig från fastighetselen.',
-    image: 'https://picsum.photos/seed/el/800/600'
-  },
-  {
-    id: 'styr-automation',
-    title: 'Styrning och automation',
-    category: 'Automation',
-    description: 'Tidstyrning, närvarostyrning och framtidens AI-stöd.',
-    detailedContent: 'BMS-systemet (Building Management System) är hjärnan i fastigheten. Vi använder närvarogivare och AI för att optimera drift dygnet runt.',
-    image: 'https://picsum.photos/seed/automation/800/600'
-  },
-  {
-    id: 'sakerhet-brand',
-    title: 'Säkerhet och brandskydd',
-    category: 'Säkerhet',
-    description: 'Brandlarm, sprinklers, rökventilation och reservkraft.',
-    detailedContent: 'Systematisk brandskyddskontroll (SBA) och funktionstest av nödbelysning och sprinklersystem.',
-    image: 'https://picsum.photos/seed/brand/800/600'
   }
 ];
 
@@ -133,28 +137,6 @@ export const mockQuizzes: Quiz[] = [
         options: ['Varje månad', 'Varje kvartal', 'En gång per år'],
         correctAnswerIndex: 0,
         explanation: 'Enligt gällande regler ska nödbelysning kontrolleras månadsvis för att säkerställa funktion.'
-      },
-      {
-        id: 'bq2',
-        question: 'Vad är syftet med en brandcellsgräns?',
-        options: ['Att dämpa ljud', 'Att hindra brand och rök från att sprida sig', 'Att fungera som bärande vägg'],
-        correctAnswerIndex: 1,
-        explanation: 'Brandcellsgränser är till för att sektionera byggnaden och fördröja spridning.'
-      }
-    ]
-  },
-  {
-    id: 'q_klimat',
-    installationId: 'klimatskalet',
-    title: 'Klimatskalet',
-    description: 'Frågor om isolering och termografering.',
-    questions: [
-      {
-        id: 'kq1',
-        question: 'Vad mäter man med ett U-värde?',
-        options: ['Värmeledningsförmåga', 'Ljudisolering', 'Luftfuktighet'],
-        correctAnswerIndex: 0,
-        explanation: 'U-värdet anger hur mycket värme som passerar genom en kvadratmeter av en byggnadsdel.'
       }
     ]
   }
@@ -166,21 +148,5 @@ export const mockFaults: CommonFault[] = [
     title: 'Kallt i kontorslokal',
     category: 'Värme',
     guide: '1. Kontrollera termostater. 2. Se över tilluftsflöden. 3. Kontrollera radiatorventiler.'
-  },
-  {
-    id: 'fault_2',
-    title: 'Dålig luftkvalitet',
-    category: 'Ventilation',
-    guide: '1. Kontrollera filterstatus. 2. Se över CO2-givare. 3. Kontrollera remspänning i fläktar.'
-  }
-];
-
-export const mockContacts: Contact[] = [
-  {
-    id: 'c_1',
-    name: 'Teknisk Förvaltare',
-    role: 'Fastighetsansvarig',
-    phone: '010-123 45 67',
-    email: 'forvaltare@castellum.se'
   }
 ];

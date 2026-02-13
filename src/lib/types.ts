@@ -1,11 +1,35 @@
 export type Role = 'Admin' | 'User';
 
+export type PersonnelPosition = 
+  | 'Fastighetsansvarig' 
+  | 'Teknisk förvaltare' 
+  | 'Biträdande teknisk förvaltare' 
+  | 'Kommersiell förvaltare' 
+  | 'Biträdande kommersiell förvaltare';
+
 export interface UserProfile {
   id: string;
   email: string;
   name: string;
   role: Role;
+  position?: PersonnelPosition;
   assignedProperties: string[];
+}
+
+export interface UEContact {
+  id: string;
+  service: string;
+  company: string;
+  phone: string;
+  email: string;
+}
+
+export interface UEContactList {
+  id: string;
+  name: string;
+  businessArea: string;
+  district: string;
+  contacts: UEContact[];
 }
 
 export interface Hotspot {
@@ -21,14 +45,27 @@ export interface FloorPlan {
   id: string;
   title: string;
   imageUrl: string;
+  fileUrl?: string; // PDF link
   hotspots: Hotspot[];
 }
 
 export interface Property {
   id: string;
-  name: string;
+  name: string; // Fastighetsbeteckning
   address: string;
+  city: string;
+  businessArea: string;
+  district: string;
   thumbnail: string;
+  personnel: {
+    propertyManager?: string; // Fastighetsansvarig
+    technicalManager?: string; // Teknisk förvaltare
+    assistantTechnicalManager?: string;
+    commercialManager?: string;
+    assistantCommercialManager?: string;
+  };
+  ueContactListId?: string;
+  emergencyInstructionsUrl?: string;
   floorPlans: FloorPlan[];
 }
 

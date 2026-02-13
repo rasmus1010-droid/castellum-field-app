@@ -1,0 +1,95 @@
+"use client";
+
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Plus, Search, Edit2, Trash2, ArrowLeft, ExternalLink } from 'lucide-react';
+import { mockUEContactLists } from '@/lib/mock-data';
+import Link from 'next/link';
+
+export default function AdminUEContacts() {
+  const [lists, setLists] = useState(mockUEContactLists);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" asChild>
+            <Link href="/admin"><ArrowLeft className="h-5 w-5" /></Link>
+          </Button>
+          <h1 className="text-3xl font-headline font-bold text-primary">Kontaktuppgifter UE</h1>
+        </div>
+        <Button className="bg-accent">
+          <Plus className="mr-2 h-4 w-4" /> Skapa Ny UE-Lista
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="md:col-span-1 space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Filter & Sök</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label>Sök lista</Label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input className="pl-9" placeholder="Namn eller område..." />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Affärsområde</Label>
+                <Input placeholder="T.ex. Väst" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="md:col-span-3 space-y-6">
+          {lists.map(list => (
+            <Card key={list.id} className="overflow-hidden">
+              <CardHeader className="bg-primary text-white flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="text-xl">{list.name}</CardTitle>
+                  <CardDescription className="text-white/70">
+                    {list.businessArea} • {list.district}
+                  </CardDescription>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="secondary" size="sm"><Edit2 className="h-4 w-4" /></Button>
+                  <Button variant="destructive" size="sm"><Trash2 className="h-4 w-4" /></Button>
+                </div>
+              </CardHeader>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Tjänst</TableHead>
+                      <TableHead>Företag</TableHead>
+                      <TableHead>Telefon</TableHead>
+                      <TableHead>E-post</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {list.contacts.map(contact => (
+                      <TableRow key={contact.id}>
+                        <TableCell className="font-bold">{contact.service}</TableCell>
+                        <TableCell>{contact.company}</TableCell>
+                        <TableCell>{contact.phone}</TableCell>
+                        <TableCell>{contact.email}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
