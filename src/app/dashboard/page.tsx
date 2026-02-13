@@ -4,9 +4,9 @@
 import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Building2, GraduationCap, ChevronRight, FileText, CheckCircle2, BookOpen, AlertCircle, Loader2 } from 'lucide-react';
+import { Building2, ChevronRight, FileText, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
-import { doc, collection } from 'firebase/firestore';
+import { doc, collection, query, where } from 'firebase/firestore';
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -14,24 +14,37 @@ export default function DashboardPage() {
   const { user, isUserLoading: isAuthLoading } = useUser();
   const db = useFirestore();
 
-  // Hämta den inloggade användarens profil från Firestore
-  const userProfileRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc(userProfileRef);
+  // 1. Hämta session-profilen för att få reda på vilken e-post som är inloggad
+  const sessionProfileRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
+  const { data: sessionProfile, isLoading: isSessionLoading } = useDoc(sessionProfileRef);
 
-  // Hämta alla fastigheter och utbildningar
+  // 2. Hämta den "riktiga" profilen (den som administreras i Admin) baserat på e-post
+  const userQuery = useMemoFirebase(() => 
+    (db && sessionProfile?.email) ? query(collection(db, 'users'), where('email', '==', sessionProfile.email)) : null, 
+    [db, sessionProfile?.email]
+  );
+  const { data: userProfiles, isLoading: isUserProfilesLoading } = useCollection(userQuery);
+  
+  // Vi tar den profil som har tilldelade fastigheter (eller bara den första vi hittar)
+  const masterProfile = useMemo(() => {
+    if (!userProfiles) return null;
+    return userProfiles.find(p => p.assignedProperties && p.assignedProperties.length > 0) || userProfiles[0];
+  }, [userProfiles]);
+
+  // 3. Hämta alla fastigheter och utbildningar
   const propertiesQuery = useMemoFirebase(() => db ? collection(db, 'properties') : null, [db]);
   const { data: allProperties, isLoading: isPropertiesLoading } = useCollection(propertiesQuery);
 
   const quizzesQuery = useMemoFirebase(() => db ? collection(db, 'quizzes') : null, [db]);
-  const { data: allQuizzes } = useCollection(quizzesQuery);
+  const { data: allQuizzes, isLoading: isQuizzesLoading } = useCollection(quizzesQuery);
 
-  // Filtrera fastigheter baserat på användarens tilldelade fastighets-IDs
+  // 4. Filtrera fastigheter baserat på den riktiga profilens tilldelade fastighets-IDs
   const assignedProps = useMemo(() => {
-    if (!allProperties || !userProfile?.assignedProperties) return [];
-    return allProperties.filter(p => userProfile.assignedProperties.includes(p.id));
-  }, [allProperties, userProfile]);
+    if (!allProperties || !masterProfile?.assignedProperties) return [];
+    return allProperties.filter(p => masterProfile.assignedProperties.includes(p.id));
+  }, [allProperties, masterProfile]);
 
-  const isLoading = isAuthLoading || isProfileLoading || isPropertiesLoading;
+  const isLoading = isAuthLoading || isSessionLoading || isUserProfilesLoading || isPropertiesLoading || isQuizzesLoading;
 
   if (isLoading) {
     return (
@@ -48,7 +61,7 @@ export default function DashboardPage() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <h1 className="text-4xl font-headline font-bold text-primary tracking-tight">
-            Välkommen tillbaka, {userProfile?.name?.split(' ')[0] || 'vän'}
+            Välkommen tillbaka, {masterProfile?.name?.split(' ')[0] || 'vän'}
           </h1>
           <p className="text-lg text-muted-foreground mt-1">Här är en översikt av dina fastigheter och aktuella utbildningar.</p>
         </div>
@@ -60,12 +73,6 @@ export default function DashboardPage() {
             Ny Felanmälan
           </a>
         </Button>
-      </div>
-
-      {/* Kritiska Notiser */}
-      <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-xl flex items-center gap-3 text-destructive">
-        <AlertCircle className="h-5 w-5" />
-        <span className="text-sm font-semibold">Du har 2 ärenden som kräver uppmärksamhet i dina tilldelade fastigheter.</span>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
@@ -82,6 +89,10 @@ export default function DashboardPage() {
               <div className="p-12 border-2 border-dashed rounded-xl text-center space-y-3">
                 <Building2 className="h-12 w-12 text-muted-foreground mx-auto" />
                 <p className="text-muted-foreground">Inga fastigheter har tilldelats dig än. Kontakta administratör.</p>
+                <div className="text-xs text-muted-foreground mt-4 p-2 bg-muted rounded">
+                  Inloggad som: {sessionProfile?.email}<br/>
+                  Behörighet: {masterProfile?.role || 'User'}
+                </div>
               </div>
             ) : (
               assignedProps.map(prop => (

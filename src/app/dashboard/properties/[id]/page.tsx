@@ -1,28 +1,43 @@
+
 "use client";
 
 import { useParams, useRouter } from 'next/navigation';
-import { mockProperties, mockUEContactLists, mockEmployees } from '@/lib/mock-data';
 import { FloorPlanViewer } from '@/components/properties/FloorPlanViewer';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ArrowLeft, MapPin, Building, Info, FileText, Phone, User, ExternalLink } from 'lucide-react';
+import { ArrowLeft, MapPin, Building, Info, FileText, Phone, User, ExternalLink, Loader2 } from 'lucide-react';
+import { useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
+import { doc, collection } from 'firebase/firestore';
 import Link from 'next/link';
 import Image from 'next/image';
 
 export default function PropertyDetailPage() {
   const { id } = useParams();
   const router = useRouter();
-  const property = mockProperties.find(p => p.id === id);
-  const ueList = mockUEContactLists.find(l => l.id === property?.ueContactListId);
+  const db = useFirestore();
+
+  const propertyRef = useMemoFirebase(() => (db && id) ? doc(db, 'properties', id as string) : null, [db, id]);
+  const { data: property, isLoading: isPropertyLoading } = useDoc(propertyRef);
+
+  const ueListRef = useMemoFirebase(() => (db && property?.ueContactListId) ? doc(db, 'ue_contact_lists', property.ueContactListId) : null, [db, property?.ueContactListId]);
+  const { data: ueList } = useDoc(ueListRef);
+
+  const usersQuery = useMemoFirebase(() => db ? collection(db, 'users') : null, [db]);
+  const { data: allUsers } = useCollection(usersQuery);
+
+  if (isPropertyLoading) {
+    return <div className="flex justify-center p-20"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>;
+  }
 
   if (!property) {
     return <div className="p-8 text-center">Fastigheten kunde inte hittas.</div>;
   }
 
   const getEmployeeName = (empId?: string) => {
-    return mockEmployees.find(e => e.id === empId)?.name || 'Ej angiven';
+    if (!empId || !allUsers) return 'Ej angiven';
+    return allUsers.find(e => e.id === empId)?.name || 'Ej angiven';
   };
 
   return (
@@ -43,8 +58,13 @@ export default function PropertyDetailPage() {
         {/* Vänster kolumn: Info & Personal */}
         <div className="space-y-6">
           <Card className="overflow-hidden border-none shadow-lg">
-            <div className="h-48 relative">
-              <Image src={property.thumbnail} alt={property.name} fill className="object-cover" />
+            <div className="h-48 relative bg-muted">
+              <Image 
+                src={property.thumbnail || `https://picsum.photos/seed/${property.id}/600/400`} 
+                alt={property.name} 
+                fill 
+                className="object-cover" 
+              />
             </div>
             <CardHeader>
               <CardTitle className="text-xl">Fastighetsinformation</CardTitle>
@@ -56,8 +76,8 @@ export default function PropertyDetailPage() {
                   <div className="text-sm font-bold text-primary">{property.businessArea}</div>
                 </div>
                 <div className="p-3 bg-muted rounded-lg">
-                  <div className="text-[10px] font-bold text-muted-foreground uppercase">Fastighetsnr</div>
-                  <div className="text-sm font-bold text-primary">3400-XX</div>
+                  <div className="text-[10px] font-bold text-muted-foreground uppercase">Stad</div>
+                  <div className="text-sm font-bold text-primary">{property.city}</div>
                 </div>
               </div>
               
@@ -67,9 +87,9 @@ export default function PropertyDetailPage() {
                 </h4>
                 <div className="space-y-2">
                   {[
-                    { label: 'Fastighetsansvarig', name: getEmployeeName(property.personnel.propertyManager) },
-                    { label: 'Teknisk förvaltare', name: getEmployeeName(property.personnel.technicalManager) },
-                    { label: 'Kommersiell förvaltare', name: getEmployeeName(property.personnel.commercialManager) }
+                    { label: 'Fastighetsansvarig', name: getEmployeeName(property.personnel?.propertyManager) },
+                    { label: 'Teknisk förvaltare', name: getEmployeeName(property.personnel?.technicalManager) },
+                    { label: 'Kommersiell förvaltare', name: getEmployeeName(property.personnel?.commercialManager) }
                   ].map((p, i) => (
                     <div key={i} className="flex justify-between text-sm">
                       <span className="text-muted-foreground">{p.label}:</span>
@@ -86,20 +106,33 @@ export default function PropertyDetailPage() {
               <CardTitle className="text-xl">Dokumentation</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <Button variant="outline" className="w-full justify-start gap-2 h-12">
-                <FileText className="h-4 w-4 text-accent" />
-                Planritningar (PDF)
-              </Button>
-              <Button variant="outline" className="w-full justify-start gap-2 h-12">
-                <FileText className="h-4 w-4 text-accent" />
-                Jourinstruktioner
-              </Button>
-              <Button variant="outline" className="w-full justify-start gap-2 h-12" asChild>
-                <a href="https://www.castellum.se" target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="h-4 w-4 text-accent" />
-                  Driftportal (Externa länkar)
-                </a>
-              </Button>
+              {property.floorPlanFiles?.length > 0 ? property.floorPlanFiles.map((f: any, i: number) => (
+                <Button key={i} variant="outline" className="w-full justify-start gap-2 h-12 truncate" asChild>
+                  <a href={f.url} target="_blank" rel="noopener noreferrer">
+                    <FileText className="h-4 w-4 text-accent" />
+                    {f.name}
+                  </a>
+                </Button>
+              )) : (
+                <Button variant="outline" className="w-full justify-start gap-2 h-12 opacity-50 cursor-not-allowed">
+                  <FileText className="h-4 w-4" />
+                  Inga ritningar uppladdade
+                </Button>
+              )}
+              
+              {property.otherDocsFiles?.length > 0 ? property.otherDocsFiles.map((f: any, i: number) => (
+                <Button key={i} variant="outline" className="w-full justify-start gap-2 h-12 truncate" asChild>
+                  <a href={f.url} target="_blank" rel="noopener noreferrer">
+                    <FileText className="h-4 w-4 text-accent" />
+                    {f.name}
+                  </a>
+                </Button>
+              )) : (
+                <Button variant="outline" className="w-full justify-start gap-2 h-12 opacity-50 cursor-not-allowed">
+                  <FileText className="h-4 w-4" />
+                  Inga övriga dokument
+                </Button>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -115,7 +148,14 @@ export default function PropertyDetailPage() {
             <TabsContent value="floorplans" className="mt-4">
               <Card className="border-none shadow-lg">
                 <CardContent className="pt-6">
-                  <FloorPlanViewer plan={property.floorPlans[0]} />
+                  {property.floorPlans?.length > 0 ? (
+                    <FloorPlanViewer plan={property.floorPlans[0]} />
+                  ) : (
+                    <div className="p-12 text-center border-2 border-dashed rounded-xl">
+                      <Building className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                      <p className="text-muted-foreground">Inga interaktiva ritningar tillgängliga för denna fastighet.</p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
@@ -143,8 +183,8 @@ export default function PropertyDetailPage() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {ueList.contacts.map(contact => (
-                          <TableRow key={contact.id} className="hover:bg-accent/5">
+                        {ueList.contacts.map((contact: any, i: number) => (
+                          <TableRow key={i} className="hover:bg-accent/5">
                             <TableCell className="font-bold text-primary">{contact.service}</TableCell>
                             <TableCell>{contact.company}</TableCell>
                             <TableCell>{contact.phone}</TableCell>

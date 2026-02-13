@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInAnonymously } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import Image from 'next/image';
 
 export default function LandingPage() {
@@ -31,26 +31,30 @@ export default function LandingPage() {
       const uid = userCredential.user.uid;
       const isAdmin = finalEmail.toLowerCase().includes('admin');
       
-      // Kontrollera om användaren redan finns innan vi skapar/uppdaterar
-      const userRef = doc(db, 'users', uid);
-      const userSnap = await getDoc(userRef);
-
-      if (!userSnap.exists()) {
-        // Skapa endast om användaren är ny för denna session
-        await setDoc(userRef, {
-          id: uid,
-          email: finalEmail || 'demo@castellum.se',
-          name: finalEmail ? finalEmail.split('@')[0].charAt(0).toUpperCase() + finalEmail.split('@')[0].slice(1) : 'Demo Användare',
-          role: isAdmin ? 'Admin' : 'User',
-          assignedProperties: isAdmin ? [] : ['solna_sorbonne_1', 'sthlm_isotopen_1'],
-          createdAt: new Date().toISOString()
-        });
+      // Sök efter existerande profil med denna e-post i 'users' kollektionen
+      const q = query(collection(db, 'users'), where('email', '==', finalEmail));
+      const querySnapshot = await getDocs(q);
+      let existingProfile = null;
+      
+      if (!querySnapshot.empty) {
+        existingProfile = querySnapshot.docs[0].data();
       }
 
-      // Omdirigera baserat på den roll som finns i databasen (eller den vi just satte)
-      const currentUserRole = userSnap.exists() ? userSnap.data().role : (isAdmin ? 'Admin' : 'User');
+      // Skapa/uppdatera dokumentet för det aktuella UID:t för att hålla reda på sessionens e-post
+      const sessionUserRef = doc(db, 'users', uid);
+      await setDoc(sessionUserRef, {
+        id: uid,
+        email: finalEmail || 'demo@castellum.se',
+        name: existingProfile?.name || (finalEmail ? finalEmail.split('@')[0].charAt(0).toUpperCase() + finalEmail.split('@')[0].slice(1) : 'Demo Användare'),
+        role: existingProfile?.role || (isAdmin ? 'Admin' : 'User'),
+        // Om vi hittar en profil med fastigheter, kopiera dem (valfritt, dashboarden sköter detta nu)
+        assignedProperties: existingProfile?.assignedProperties || (isAdmin ? [] : []),
+        createdAt: new Date().toISOString()
+      }, { merge: true });
+
+      const finalRole = existingProfile?.role || (isAdmin ? 'Admin' : 'User');
       
-      if (currentUserRole === 'Admin') {
+      if (finalRole === 'Admin') {
         router.push('/admin');
       } else {
         router.push('/dashboard');
