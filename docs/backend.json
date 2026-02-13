@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "UserProfile": {
@@ -116,6 +115,30 @@
         }
       },
       "required": ["id", "title", "questions"]
+    },
+    "TechnicalInstallation": {
+      "title": "TechnicalInstallation",
+      "type": "object",
+      "description": "Information om en teknisk installation.",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "detailedContent": { "type": "string" },
+        "image": { "type": "string" },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": { "type": "string" },
+              "url": { "type": "string" }
+            }
+          }
+        }
+      },
+      "required": ["id", "title", "category"]
     }
   },
   "auth": {
@@ -137,6 +160,10 @@
     "/quizzes/{quizId}": {
       "schema": "Quiz",
       "description": "Utbildningsmaterial och quiz."
+    },
+    "/installations/{installationId}": {
+      "schema": "TechnicalInstallation",
+      "description": "Tekniska installationer."
     }
   }
 }

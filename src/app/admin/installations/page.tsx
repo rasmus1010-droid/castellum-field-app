@@ -1,0 +1,137 @@
+"use client";
+
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, Zap, Wind, Thermometer, ShieldAlert, Settings, ShieldCheck, Info } from 'lucide-react';
+import { collection, doc } from 'firebase/firestore';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+
+const iconMap: Record<string, any> = {
+  'El': Zap,
+  'Ventilation': Wind,
+  'Värme': Thermometer,
+  'Byggnad': ShieldAlert,
+  'Automation': Settings,
+  'Säkerhet': ShieldCheck,
+  'VVS': Thermometer
+};
+
+export default function AdminInstallationsList() {
+  const db = useFirestore();
+  const { user, isUserLoading } = useUser();
+  const [filterText, setFilterText] = useState('');
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/');
+    }
+  }, [user, isUserLoading, router]);
+
+  const installationsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'installations') : null, [db, user]);
+  const { data: installations, isLoading: isCollectionLoading } = useCollection(installationsQuery);
+
+  const handleDelete = (id: string, title: string) => {
+    if (!db || !window.confirm(`Är du säker på att du vill ta bort installationen "${title}"?`)) return;
+    deleteDocumentNonBlocking(doc(db, 'installations', id));
+  };
+
+  const filteredInstallations = installations?.filter(i => 
+    i.title.toLowerCase().includes(filterText.toLowerCase()) ||
+    i.category.toLowerCase().includes(filterText.toLowerCase())
+  ) || [];
+
+  const isLoading = isUserLoading || isCollectionLoading;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" asChild>
+            <Link href="/admin"><ArrowLeft className="h-5 w-5" /></Link>
+          </Button>
+          <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Hantera Tekniska Installationer</h1>
+        </div>
+        <Button className="bg-accent" disabled>
+          <Plus className="mr-2 h-4 w-4" /> Ny Installation
+        </Button>
+      </div>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-center gap-4">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Sök på titel eller kategori..." 
+                className="pl-9"
+                value={filterText}
+                onChange={(e) => setFilterText(e.target.value)}
+              />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="flex items-center justify-center h-64">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : filteredInstallations.length === 0 ? (
+            <div className="text-center py-12 border-2 border-dashed rounded-xl text-muted-foreground">
+              {filterText ? "Inga matchande installationer hittades." : "Inga installationer hittades. Använd Seed-knappen på Dashboarden."}
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12"></TableHead>
+                  <TableHead>Titel</TableHead>
+                  <TableHead>Kategori</TableHead>
+                  <TableHead>Beskrivning</TableHead>
+                  <TableHead className="text-right">Åtgärder</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredInstallations.sort((a, b) => a.title.localeCompare(b.title)).map((inst) => {
+                  const Icon = iconMap[inst.category] || Info;
+                  return (
+                    <TableRow key={inst.id} className="hover:bg-muted/50">
+                      <TableCell>
+                        <Icon className="h-5 w-5 text-primary/60" />
+                      </TableCell>
+                      <TableCell className="font-bold text-primary">{inst.title}</TableCell>
+                      <TableCell className="text-sm">
+                        <span className="px-2 py-0.5 rounded-full bg-muted text-[10px] font-bold uppercase tracking-wider">
+                          {inst.category}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground max-w-md truncate">
+                        {inst.description}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button variant="ghost" size="icon" disabled title="Redigera">
+                            <Edit2 className="h-4 w-4 text-muted-foreground" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleDelete(inst.id, inst.title)} title="Ta bort">
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

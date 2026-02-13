@@ -1,28 +1,26 @@
-
 "use client";
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Menu, LogOut, User, Building2, Users, GraduationCap, Phone } from 'lucide-react';
+import { Menu, LogOut, User, Building2, Users, GraduationCap, Phone, Settings, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
-import { useAuth, useUser } from '@/firebase';
-
-const navItems = [
-  { href: '/dashboard/properties', label: 'Mina Fastigheter' },
-  { href: '/dashboard/installations', label: 'Tekniska Installationer' },
-  { href: '/dashboard/ue-contacts', label: 'Kontaktuppgifter' },
-  { href: '/dashboard/quizzes', label: 'Quiz' },
-];
+import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 export function Navbar({ role = 'User' }: { role?: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const auth = useAuth();
   const { user } = useUser();
+  const db = useFirestore();
+
+  const userProfileRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
+  const { data: userProfile } = useDoc(userProfileRef);
+  const effectiveRole = userProfile?.role || role;
 
   const handleLogout = async () => {
     try {
@@ -33,11 +31,26 @@ export function Navbar({ role = 'User' }: { role?: string }) {
     }
   };
 
+  const navItems = effectiveRole === 'Admin' 
+    ? [
+        { href: '/admin/properties', label: 'Hantera Fastigheter', icon: Building2 },
+        { href: '/admin/users', label: 'Hantera Användare', icon: Users },
+        { href: '/admin/ue-contacts', label: 'Kontaktuppgifter UE', icon: Phone },
+        { href: '/admin/installations', label: 'Tekniska Installationer', icon: Settings },
+        { href: '/admin/quizzes', label: 'Quiz', icon: GraduationCap },
+      ]
+    : [
+        { href: '/dashboard/properties', label: 'Mina Fastigheter', icon: Building2 },
+        { href: '/dashboard/installations', label: 'Tekniska Installationer', icon: Zap },
+        { href: '/dashboard/ue-contacts', label: 'Kontaktuppgifter', icon: Phone },
+        { href: '/dashboard/quizzes', label: 'Quiz', icon: GraduationCap },
+      ];
+
   return (
     <nav className="sticky top-0 z-50 w-full border-b bg-white shadow-sm">
       <div className="container mx-auto px-4 flex h-16 items-center justify-between">
         <div className="flex items-center gap-6">
-          <Link href="/dashboard" className="flex items-center gap-2">
+          <Link href={effectiveRole === 'Admin' ? '/admin' : '/dashboard'} className="flex items-center gap-2">
             <div className="w-8 h-8 relative">
               <Image 
                 src="/logga.png" 
@@ -55,7 +68,7 @@ export function Navbar({ role = 'User' }: { role?: string }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "px-3 py-2 text-sm font-medium transition-colors border-b-2",
+                  "px-3 py-2 text-sm font-medium transition-colors border-b-2 flex items-center gap-2",
                   pathname.startsWith(item.href) 
                     ? "border-primary text-primary" 
                     : "border-transparent text-muted-foreground hover:text-primary"
@@ -81,18 +94,19 @@ export function Navbar({ role = 'User' }: { role?: string }) {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className="text-lg font-semibold text-primary py-2 border-b"
+                      className={cn(
+                        "text-lg font-semibold py-2 border-b flex items-center gap-2",
+                        pathname.startsWith(item.href) ? "text-primary" : "text-muted-foreground"
+                      )}
                     >
+                      <item.icon className="h-5 w-5" />
                       {item.label}
                     </Link>
                   ))}
-                  {role === 'Admin' && (
-                    <div className="pt-4 space-y-2">
-                      <p className="text-xs font-bold text-muted-foreground uppercase px-2">Systemadministration</p>
-                      <Link href="/admin/properties" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Building2 className="h-4 w-4" /> Hantera Fastigheter</Link>
-                      <Link href="/admin/users" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Users className="h-4 w-4" /> Hantera Användare</Link>
-                      <Link href="/admin/ue-contacts" className="flex items-center gap-2 p-2 hover:bg-muted rounded-md"><Phone className="h-4 w-4" /> Kontaktuppgifter UE</Link>
-                    </div>
+                  {effectiveRole === 'Admin' && pathname.startsWith('/dashboard') && (
+                    <Link href="/admin" className="text-lg font-semibold text-accent py-2 border-b">
+                      Systemadministration
+                    </Link>
                   )}
                 </div>
               </SheetContent>
@@ -101,19 +115,24 @@ export function Navbar({ role = 'User' }: { role?: string }) {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative h-9 w-9 rounded-full bg-muted overflow-hidden">
+              <Button variant="ghost" className="relative h-9 w-9 rounded-full bg-muted overflow-hidden flex items-center justify-center">
                 <User className="h-5 w-5 text-primary" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>{user?.email || 'Användare'}</DropdownMenuLabel>
+              <DropdownMenuLabel className="flex flex-col">
+                <span>{userProfile?.name || user?.email || 'Användare'}</span>
+                <span className="text-[10px] text-muted-foreground font-normal">{effectiveRole}</span>
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>Min profil</DropdownMenuItem>
-              {role === 'Admin' && (
+              {effectiveRole === 'Admin' ? (
                 <DropdownMenuItem asChild>
                   <Link href="/admin">Systemadministration</Link>
                 </DropdownMenuItem>
-              )}
+              ) : null}
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard">Min Dashboard</Link>
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem className="text-destructive cursor-pointer" onClick={handleLogout}>
                 <LogOut className="mr-2 h-4 w-4" />

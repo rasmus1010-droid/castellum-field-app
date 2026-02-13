@@ -1,4 +1,3 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -56,6 +55,11 @@ service cloud.firestore {
      * @description Quizzes and training material.
      */
     match /quizzes/{quizId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /installations/{installationId} {
       allow get, list: if isSignedIn();
       allow create, update, delete: if isAdmin();
     }

@@ -1,24 +1,33 @@
-
 "use client";
 
 import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Building2, Users, GraduationCap, Loader2, Phone, Database, UserPlus } from 'lucide-react';
-import { mockProperties, mockEmployees } from '@/lib/mock-data';
+import { Building2, Users, GraduationCap, Loader2, Phone, Database, UserPlus, Settings, Zap } from 'lucide-react';
+import { mockProperties, mockEmployees, mockInstallations, mockQuizzes } from '@/lib/mock-data';
 import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { addDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
 export default function AdminDashboard() {
   const [isSeedingProperties, setIsSeedingProperties] = useState(false);
   const [isSeedingUsers, setIsSeedingUsers] = useState(false);
+  const [isSeedingInstallations, setIsSeedingInstallations] = useState(false);
   
   const db = useFirestore();
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/');
+    }
+  }, [user, isUserLoading, router]);
 
   // Hämta admin-profilen för att säkerställa behörighet i UI
   const profileRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
@@ -48,7 +57,7 @@ export default function AdminDashboard() {
     setIsSeedingUsers(true);
     
     mockEmployees.forEach((emp) => {
-      const password = Math.floor(100000 + Math.random() * 900000).toString();
+      const password = emp.password || Math.floor(100000 + Math.random() * 900000).toString();
       setDocumentNonBlocking(doc(db, 'users', emp.id), {
         ...emp,
         password: password,
@@ -62,6 +71,31 @@ export default function AdminDashboard() {
       description: `${mockEmployees.length} profiler håller på att importeras.`,
     });
     setIsSeedingUsers(false);
+  };
+
+  const handleSeedContent = () => {
+    if (!db || !user) return;
+    setIsSeedingInstallations(true);
+
+    mockInstallations.forEach((inst) => {
+      setDocumentNonBlocking(doc(db, 'installations', inst.id), {
+        ...inst,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+    });
+
+    mockQuizzes.forEach((quiz) => {
+      setDocumentNonBlocking(doc(db, 'quizzes', quiz.id), {
+        ...quiz,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+    });
+
+    toast({
+      title: "Innehåll läggs till",
+      description: "Installationer och Quiz håller på att importeras.",
+    });
+    setIsSeedingInstallations(false);
   };
 
   const isLoading = isUserLoading || isProfileLoading;
@@ -80,9 +114,9 @@ export default function AdminDashboard() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Systemadministration</h1>
-          <p className="text-muted-foreground">Hantera fastigheter, personal och underentreprenörer.</p>
+          <p className="text-muted-foreground">Hantera fastigheter, personal, installationer och utbildning.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button 
             variant="outline" 
             onClick={handleSeedUsers} 
@@ -100,6 +134,15 @@ export default function AdminDashboard() {
           >
             {isSeedingProperties ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
             Seed Fastigheter ({mockProperties.length})
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={handleSeedContent} 
+            disabled={isSeedingInstallations}
+            className="gap-2 border-primary text-primary hover:bg-primary/5"
+          >
+            {isSeedingInstallations ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
+            Seed Innehåll
           </Button>
         </div>
       </div>
@@ -119,7 +162,7 @@ export default function AdminDashboard() {
             <CardHeader>
               <Users className="h-8 w-8 text-primary mb-2" />
               <CardTitle>Användare</CardTitle>
-              <CardDescription>Hantera personal och deras roller.</CardDescription>
+              <CardDescription>Hantera personal, lösenord och roller.</CardDescription>
             </CardHeader>
           </Link>
         </Card>
@@ -129,6 +172,24 @@ export default function AdminDashboard() {
               <Phone className="h-8 w-8 text-primary mb-2" />
               <CardTitle>Kontaktuppgifter UE</CardTitle>
               <CardDescription>Hantera listor för underentreprenörer.</CardDescription>
+            </CardHeader>
+          </Link>
+        </Card>
+        <Card className="hover:border-accent transition-colors cursor-pointer" asChild>
+          <Link href="/admin/installations">
+            <CardHeader>
+              <Settings className="h-8 w-8 text-primary mb-2" />
+              <CardTitle>Tekniska Installationer</CardTitle>
+              <CardDescription>Hantera tekniskt innehåll och guider.</CardDescription>
+            </CardHeader>
+          </Link>
+        </Card>
+        <Card className="hover:border-accent transition-colors cursor-pointer" asChild>
+          <Link href="/admin/quizzes">
+            <CardHeader>
+              <GraduationCap className="h-8 w-8 text-primary mb-2" />
+              <CardTitle>Quiz</CardTitle>
+              <CardDescription>Hantera utbildningsmaterial och frågor.</CardDescription>
             </CardHeader>
           </Link>
         </Card>
