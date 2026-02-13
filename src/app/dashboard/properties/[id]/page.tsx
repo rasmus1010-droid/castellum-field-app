@@ -31,9 +31,9 @@ export default function PropertyDetailPage() {
 
   const propertyImage = useMemo(() => {
     if (!property) return null;
+    // Prioritera manuell URL om den börjar med http, annars kolla lokal /properties/ mappen
     if (property.thumbnail && property.thumbnail.startsWith('http')) return property.thumbnail;
-    // Fallback till lokal bild baserat på ID
-    return property.thumbnail || `/properties/${property.id}.jpg` || `https://picsum.photos/seed/${property.id}/600/400`;
+    return property.thumbnail || `/properties/${property.id}.jpg`;
   }, [property]);
 
   if (isPropertyLoading) {
@@ -55,7 +55,7 @@ export default function PropertyDetailPage() {
   ) || [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-20">
       <div className="flex items-center gap-4">
         <Button variant="ghost" size="icon" onClick={() => router.back()}>
           <ArrowLeft className="h-5 w-5" />
@@ -79,7 +79,6 @@ export default function PropertyDetailPage() {
                   fill 
                   className="object-cover"
                   onError={(e) => {
-                    // Om bilden inte finns, visa en reserv
                     (e.target as any).src = `https://picsum.photos/seed/${property.id}/600/400`;
                   }}
                 />

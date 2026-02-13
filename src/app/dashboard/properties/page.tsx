@@ -78,38 +78,47 @@ export default function MyPropertiesPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {assignedProps.sort((a, b) => a.name.localeCompare(b.name)).map((prop) => (
-            <Link key={prop.id} href={`/dashboard/properties/${prop.id}`}>
-              <Card className="group hover:shadow-lg transition-all border-none ring-1 ring-border bg-white overflow-hidden flex flex-col h-full">
-                <div className="h-40 relative bg-muted">
-                  <Image 
-                    src={prop.thumbnail || `https://picsum.photos/seed/${prop.id}/600/400`} 
-                    alt={prop.name} 
-                    fill 
-                    className="object-cover group-hover:scale-105 transition-transform duration-500" 
-                  />
-                  <div className="absolute bottom-2 left-2">
-                    <div className="bg-white/90 backdrop-blur-sm px-2 py-0.5 rounded text-[10px] font-bold text-primary uppercase shadow-sm">
-                      {prop.city}
+          {assignedProps.sort((a, b) => a.name.compare(b.name)).map((prop) => {
+            const imageUrl = prop.thumbnail && prop.thumbnail.startsWith('http') 
+              ? prop.thumbnail 
+              : (prop.thumbnail || `/properties/${prop.id}.jpg`);
+
+            return (
+              <Link key={prop.id} href={`/dashboard/properties/${prop.id}`}>
+                <Card className="group hover:shadow-lg transition-all border-none ring-1 ring-border bg-white overflow-hidden flex flex-col h-full">
+                  <div className="h-40 relative bg-muted">
+                    <Image 
+                      src={imageUrl} 
+                      alt={prop.name} 
+                      fill 
+                      className="object-cover group-hover:scale-105 transition-transform duration-500" 
+                      onError={(e) => {
+                        (e.target as any).src = `https://picsum.photos/seed/${prop.id}/600/400`;
+                      }}
+                    />
+                    <div className="absolute bottom-2 left-2">
+                      <div className="bg-white/90 backdrop-blur-sm px-2 py-0.5 rounded text-[10px] font-bold text-primary uppercase shadow-sm">
+                        {prop.city}
+                      </div>
                     </div>
                   </div>
-                </div>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-xl text-primary group-hover:text-[#008766] transition-colors">{prop.name}</CardTitle>
-                  <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                    <MapPin className="h-3.5 w-3.5" />
-                    {prop.address}
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-xl text-primary group-hover:text-[#008766] transition-colors">{prop.name}</CardTitle>
+                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                      <MapPin className="h-3.5 w-3.5" />
+                      {prop.address}
+                    </div>
+                  </CardHeader>
+                  <CardContent className="flex-1" />
+                  <div className="px-6 pb-6 mt-auto">
+                    <Button variant="outline" className="w-full group-hover:bg-primary group-hover:text-white transition-colors">
+                      Visa detaljer
+                    </Button>
                   </div>
-                </CardHeader>
-                <CardContent className="flex-1" />
-                <div className="px-6 pb-6 mt-auto">
-                  <Button variant="outline" className="w-full group-hover:bg-primary group-hover:text-white transition-colors">
-                    Visa detaljer
-                  </Button>
-                </div>
-              </Card>
-            </Link>
-          ))}
+                </Card>
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>

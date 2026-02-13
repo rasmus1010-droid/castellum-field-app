@@ -14,8 +14,6 @@ export default function DashboardPage() {
   const { user, isUserLoading: isAuthLoading } = useUser();
   const db = useFirestore();
 
-  // Eftersom vi nu kopierar över tilldelade fastigheter till session-dokumentet 
-  // kan vi hämta allt direkt från den inloggade användarens profil.
   const profileRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
   const { data: profile, isLoading: isProfileLoading } = useDoc(profileRef);
 
@@ -76,31 +74,41 @@ export default function DashboardPage() {
                 <p className="text-xs text-muted-foreground">Kontakta din administratör för att få access till dina objekt.</p>
               </div>
             ) : (
-              assignedProps.map(prop => (
-                <Link key={prop.id} href={`/dashboard/properties/${prop.id}`}>
-                  <Card className="hover:shadow-md transition-all cursor-pointer overflow-hidden border-none ring-1 ring-border group bg-white">
-                    <div className="flex h-32">
-                      <div className="w-40 relative overflow-hidden shrink-0">
-                        <Image 
-                          src={prop.thumbnail || `https://picsum.photos/seed/${prop.id}/600/400`} 
-                          alt={prop.name} 
-                          fill
-                          className="object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
-                      </div>
-                      <CardContent className="flex-1 p-5 flex flex-col justify-center">
-                        <div>
-                          <h3 className="font-bold text-lg text-primary group-hover:text-[#008766] transition-colors">{prop.name}</h3>
-                          <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                            <MapPin className="h-3 w-3" />
-                            {prop.address}, {prop.city}
-                          </div>
+              assignedProps.map(prop => {
+                // Bildlogik: Prioritera manuell thumbnail, sen lokal fil, sen picsum
+                const imageUrl = prop.thumbnail && prop.thumbnail.startsWith('http') 
+                  ? prop.thumbnail 
+                  : (prop.thumbnail || `/properties/${prop.id}.jpg`);
+
+                return (
+                  <Link key={prop.id} href={`/dashboard/properties/${prop.id}`}>
+                    <Card className="hover:shadow-md transition-all cursor-pointer overflow-hidden border-none ring-1 ring-border group bg-white">
+                      <div className="flex h-32">
+                        <div className="w-40 relative overflow-hidden shrink-0 bg-muted">
+                          <Image 
+                            src={imageUrl} 
+                            alt={prop.name} 
+                            fill
+                            className="object-cover group-hover:scale-105 transition-transform duration-500"
+                            onError={(e) => {
+                              (e.target as any).src = `https://picsum.photos/seed/${prop.id}/600/400`;
+                            }}
+                          />
                         </div>
-                      </CardContent>
-                    </div>
-                  </Card>
-                </Link>
-              ))
+                        <CardContent className="flex-1 p-5 flex flex-col justify-center">
+                          <div>
+                            <h3 className="font-bold text-lg text-primary group-hover:text-[#008766] transition-colors">{prop.name}</h3>
+                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                              <MapPin className="h-3 w-3" />
+                              {prop.address}, {prop.city}
+                            </div>
+                          </div>
+                        </CardContent>
+                      </div>
+                    </Card>
+                  </Link>
+                );
+              })
             )}
           </div>
         </section>
