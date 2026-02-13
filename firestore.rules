@@ -1,0 +1,150 @@
+/**
+ * FIRESTORE SECURITY RULES
+ * 
+ * CORE PHILOSOPHY:
+ * This ruleset enforces a strict identity-based access model with two primary layers:
+ * 1. Role-Based Access Control (RBAC): Global 'Admin' permissions for system-wide management.
+ * 2. Shared/Assigned Access: Users access specific properties and documentation based on 
+ *    denormalized member lists (assignedUserIds).
+ * 
+ * DATA STRUCTURE:
+ * - /users/{userId}: Private user profiles and role storage.
+ * - /properties/{propertyId}: Property data, shared via 'assignedUserIds'.
+ * - /properties/.../floorPlans/.../markedAreas: Deeply nested technical data inheriting parent access.
+ * - /technical_documentation & /quizzes: System-wide resources accessible to all authenticated users.
+ * - /users/{userId}/quizAttempts: Private, owner-only historical data.
+ * 
+ * KEY SECURITY DECISIONS:
+ * - Denormalization: Authorization UIDs are copied from Properties down to FloorPlans and MarkedAreas 
+ *   to ensure O(1) rule evaluation without costly get() calls to parent documents.
+ * - Admin Role: Determined by a lookup to the user's own profile document.
+ * - Structural Segregation: User-specific data (QuizAttempts) is nested under the user's path, 
+ *   while shared assets are in top-level collections with internal member lists.
+ * - Prototyping Flexibility: Relational integrity is enforced (e.g., matching IDs), but general 
+ *   data schemas are not validated to allow for rapid frontend iteration.
+ */
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Helper Functions ---
+
+    /** @description Checks if the request is from an authenticated user. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** @description Checks if the authenticated user's UID matches the provided userId. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** @description Checks if the document exists and the user is the owner. Used for updates/deletes. */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    /** @description Checks if the authenticated user has the 'Admin' role in their profile. */
+    function isAdmin() {
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+    }
+
+    /** @description Checks if the user's UID is present in a specific field list (Shared Access). */
+    function isAssigned(fieldList) {
+      return isSignedIn() && request.auth.uid in fieldList;
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for UserProfile. Owners can manage their profile; Admins can read/write all profiles.
+     * @path /users/{userId}
+     * @allow get: (isOwner(userId) || isAdmin())
+     * @deny update: if request.resource.data.role != resource.data.role && !isAdmin() (Role mutation)
+     * @principle Path-based ownership and Role-Based Access Control.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId);
+      allow update: if (isExistingOwner(userId) && request.resource.data.role == resource.data.role) || isAdmin();
+      allow delete: if isAdmin();
+
+      /**
+       * @description Private quiz attempts. Only the specific user can access their history.
+       * @path /users/{userId}/quizAttempts/{quizAttemptId}
+       * @allow create: if isOwner(userId) && request.resource.data.userId == userId
+       * @deny list: if !isOwner(userId)
+       * @principle Relational integrity and private path-based ownership.
+       */
+      match /quizAttempts/{quizAttemptId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update, delete: if isExistingOwner(userId);
+      }
+    }
+
+    /**
+     * @description Properties are shared. Read access is granted if the UID is in 'assignedUserIds'.
+     * @path /properties/{propertyId}
+     * @allow get: if isAssigned(resource.data.assignedUserIds)
+     * @deny create: if !isAdmin()
+     * @principle Shared access pattern using denormalized member lists.
+     */
+    match /properties/{propertyId} {
+      allow get, list: if isAssigned(resource.data.assignedUserIds) || isAdmin();
+      allow create, update, delete: if isAdmin();
+
+      /**
+       * @description Floor plans for a property. Access relies on 'propertyAssignedUserIds'.
+       * @path /properties/{propertyId}/floorPlans/{floorPlanId}
+       * @allow list: if isAssigned(resource.data.propertyAssignedUserIds)
+       * @principle Authorization independence via denormalization.
+       */
+      match /floorPlans/{floorPlanId} {
+        allow get, list: if isAssigned(resource.data.propertyAssignedUserIds) || isAdmin();
+        allow create, update, delete: if isAdmin();
+
+        /**
+         * @description Marked areas on a floor plan. Deeply nested but secured via O(1) field check.
+         * @path /properties/{propertyId}/floorPlans/{floorPlanId}/markedAreas/{markedAreaId}
+         */
+        match /markedAreas/{markedAreaId} {
+          allow get, list: if isAssigned(resource.data.propertyAssignedUserIds) || isAdmin();
+          allow create, update, delete: if isAdmin();
+        }
+      }
+    }
+
+    /**
+     * @description Technical documentation available to all logged-in staff.
+     * @path /technical_documentation/{technicalDocumentationId}
+     * @allow get: if isSignedIn()
+     * @deny delete: if !isAdmin()
+     * @principle Public read (authenticated) with role-restricted writes.
+     */
+    match /technical_documentation/{technicalDocumentationId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Quiz definitions for training.
+     * @path /quizzes/{quizId}
+     */
+    match /quizzes/{quizId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+
+      /**
+       * @description Questions within a quiz.
+       * @path /quizzes/{quizId}/questions/{questionId}
+       */
+      match /questions/{questionId} {
+        allow get, list: if isSignedIn();
+        allow create, update, delete: if isAdmin();
+      }
+    }
+  }
+}
