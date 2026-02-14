@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -86,8 +87,7 @@ export default function AdminEditQuiz() {
           id: `q${Date.now()}`,
           question: '',
           options: ['', '', ''],
-          correctAnswerIndex: 0,
-          explanation: ''
+          correctAnswerIndex: 0
         }
       ]
     });
@@ -235,18 +235,6 @@ export default function AdminEditQuiz() {
                       </div>
                     ))}
                   </RadioGroup>
-                </div>
-
-                <div className="space-y-2 pt-4 border-t">
-                  <Label className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-1">
-                    <HelpCircle className="h-3 w-3" /> Förklaring av svaret
-                  </Label>
-                  <Textarea 
-                    value={q.explanation} 
-                    onChange={e => updateQuestion(qIndex, 'explanation', e.target.value)} 
-                    placeholder="Varför är detta svar rätt?"
-                    className="text-sm bg-muted/20"
-                  />
                 </div>
               </CardContent>
             </Card>

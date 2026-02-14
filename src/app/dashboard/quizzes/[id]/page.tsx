@@ -122,17 +122,6 @@ export default function QuizRunnerPage() {
                     );
                   })}
                 </div>
-
-                {isSubmitted && (
-                  <div className="mt-6 p-5 bg-white rounded-xl border-l-4 border-l-primary shadow-sm animate-in fade-in slide-in-from-top-2 duration-500">
-                    <div className="font-bold text-primary mb-2 flex items-center gap-2 text-sm uppercase tracking-wider">
-                      <Info className="h-4 w-4" /> Förklaring
-                    </div>
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      {q.explanation}
-                    </p>
-                  </div>
-                )}
               </CardContent>
             </Card>
           );
@@ -154,7 +143,6 @@ export default function QuizRunnerPage() {
               disabled={!allAnswered}
               onClick={() => {
                 setIsSubmitted(true);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
             >
               Rätta svar

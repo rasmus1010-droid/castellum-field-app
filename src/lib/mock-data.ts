@@ -196,8 +196,8 @@ export const mockQuizzes: Quiz[] = [
     title: 'Brandsäkerhet',
     description: 'Testa kunskaperna om SBA och tekniska brandsystem.',
     questions: [
-      { id: '1', question: 'Hur ofta kontrolleras nödbelysning i en kommersiell fastighet?', options: ['Varje månad', 'Varje kvartal', 'Varje halvår'], correctAnswerIndex: 0, explanation: 'Enligt SBA-rutiner ska nödbelysning kontrolleras månadsvis för att säkerställa funktion.' },
-      { id: '2', question: 'Vilken är den vanligaste orsaken till att ett sprinklersystem löser ut?', options: ['Rökutveckling', 'Värmeökning (sprinklerhuvudet brister)', 'Manuellt tryck'], correctAnswerIndex: 1, explanation: 'Sprinklersystemet är värmeaktiverat. När temperaturen når en viss nivå brister glaskroppen i sprinklerhuvudet.' }
+      { id: '1', question: 'Hur ofta kontrolleras nödbelysning i en kommersiell fastighet?', options: ['Varje månad', 'Varje kvartal', 'Varje halvår'], correctAnswerIndex: 0 },
+      { id: '2', question: 'Vilken är den vanligaste orsaken till att ett sprinklersystem löser ut?', options: ['Rökutveckling', 'Värmeökning (sprinklerhuvudet brister)', 'Manuellt tryck'], correctAnswerIndex: 1 }
     ]
   },
   {
@@ -206,7 +206,7 @@ export const mockQuizzes: Quiz[] = [
     title: 'Ventilation & FTX',
     description: 'Frågor om luftflöden och energiåtervinning.',
     questions: [
-      { id: '1', question: 'Vad står förkortningen FTX för?', options: ['Frånluft-Tillluft med växlare', 'Full-Teknisk-X-ventilation', 'Flödesstyrd-Termostatisk-X-värme'], correctAnswerIndex: 0, explanation: 'FTX betyder mekanisk frånluft och tillluft med värmeåtervinning.' }
+      { id: '1', question: 'Vad står förkortningen FTX för?', options: ['Frånluft-Tillluft med växlare', 'Full-Teknisk-X-ventilation', 'Flödesstyrd-Termostatisk-X-värme'], correctAnswerIndex: 0 }
     ]
   }
 ];

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -44,8 +45,7 @@ export default function AdminNewQuiz() {
         id: 'q1',
         question: '',
         options: ['', '', ''],
-        correctAnswerIndex: 0,
-        explanation: ''
+        correctAnswerIndex: 0
       }
     ]
   });
@@ -91,8 +91,7 @@ export default function AdminNewQuiz() {
           id: `q${Date.now()}`,
           question: '',
           options: ['', '', ''],
-          correctAnswerIndex: 0,
-          explanation: ''
+          correctAnswerIndex: 0
         }
       ]
     });
@@ -187,7 +186,6 @@ export default function AdminNewQuiz() {
             <CardContent className="text-xs text-muted-foreground space-y-3 leading-relaxed">
               <p>• Håll frågorna korta och koncisa.</p>
               <p>• Se till att de tre alternativen är tydliga och inte för lika varandra.</p>
-              <p>• Använd förklaringen för att ge teknikern ett "lärotillfälle" oavsett om de svarar rätt eller fel.</p>
             </CardContent>
           </Card>
         </div>
@@ -246,18 +244,6 @@ export default function AdminNewQuiz() {
                       </div>
                     ))}
                   </RadioGroup>
-                </div>
-
-                <div className="space-y-2 pt-4 border-t">
-                  <Label className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-1">
-                    <HelpCircle className="h-3 w-3" /> Förklaring av svaret
-                  </Label>
-                  <Textarea 
-                    value={q.explanation} 
-                    onChange={e => updateQuestion(qIndex, 'explanation', e.target.value)} 
-                    placeholder="Varför är detta svar rätt? Ge lite extra info..."
-                    className="text-sm bg-muted/20"
-                  />
                 </div>
               </CardContent>
             </Card>
