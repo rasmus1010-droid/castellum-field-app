@@ -121,6 +121,7 @@ export default function AdminEditProperty() {
     toast({ title: "Laddar upp...", description: "Filen skickas till molnet." });
 
     try {
+      // Skapa en unik sökväg: properties/[id]/[type]/[timestamp]_[filename]
       const storagePath = `properties/${id}/${type}/${Date.now()}_${file.name}`;
       const fileRef = ref(storage, storagePath);
       
