@@ -4,11 +4,10 @@
 import { useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ArrowLeft, ExternalLink, GraduationCap, Play, Loader2 } from 'lucide-react';
+import { ArrowLeft, ExternalLink, GraduationCap, Loader2, Info } from 'lucide-react';
 import { useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { doc, collection } from 'firebase/firestore';
 import Link from 'next/link';
-import Image from 'next/image';
 import ReactMarkdown from 'react-markdown';
 
 export default function InstallationDetailPage() {
@@ -35,40 +34,17 @@ export default function InstallationDetailPage() {
       </Button>
 
       <div className="space-y-6">
-        <div className="flex flex-col md:flex-row gap-8 items-start">
-          <div className="w-full md:w-1/2 aspect-video relative rounded-2xl overflow-hidden shadow-xl ring-1 ring-border bg-muted">
-            {inst.image ? (
-              <Image 
-                src={inst.image} 
-                alt={inst.title} 
-                fill 
-                className="object-cover" 
-                unoptimized={inst.image.startsWith('data:')}
-              />
-            ) : (
-              <div className="w-full h-full bg-muted flex items-center justify-center">Ingen bild</div>
-            )}
+        <div className="space-y-4 border-b pb-8">
+          <div className="inline-block bg-accent/10 text-accent px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+            {inst.category}
           </div>
-          <div className="w-full md:w-1/2 space-y-4">
-            <div className="inline-block bg-accent/10 text-accent px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
-              {inst.category}
-            </div>
-            <h1 className="text-4xl font-headline font-bold text-primary tracking-tight">{inst.title}</h1>
-            <p className="text-xl text-muted-foreground leading-relaxed">
-              {inst.description}
-            </p>
-            {relatedQuiz && (
-              <Button asChild size="lg" className="bg-primary hover:bg-primary/90 gap-2 w-full md:w-auto">
-                <Link href={`/dashboard/quizzes/${relatedQuiz.id}`}>
-                  <Play className="h-5 w-5" />
-                  Starta Utbildning
-                </Link>
-              </Button>
-            )}
-          </div>
+          <h1 className="text-4xl font-headline font-bold text-primary tracking-tight">{inst.title}</h1>
+          <p className="text-xl text-muted-foreground leading-relaxed max-w-2xl">
+            {inst.description}
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-4">
           <div className="lg:col-span-2 space-y-6">
             <section className="bg-white p-8 rounded-2xl ring-1 ring-border shadow-sm">
               <h2 className="text-2xl font-headline font-bold text-primary mb-6 border-b pb-4">Fördjupning</h2>
