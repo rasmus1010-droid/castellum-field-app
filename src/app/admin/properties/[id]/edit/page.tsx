@@ -106,14 +106,15 @@ export default function AdminEditProperty() {
       return;
     }
 
-    console.log("DEBUG: Startar uppladdning för", file.name, "av typ", type);
+    console.log("DEBUG: Startar uppladdning för", file.name, "till bucket:", storage.app.options.storageBucket);
 
-    if (file.size > 5 * 1024 * 1024) {
-      toast({ title: "För stor fil", description: "Filen får max vara 5MB stor.", variant: "destructive" });
+    if (file.size > 10 * 1024 * 1024) { // Ökat till 10MB för test
+      toast({ title: "För stor fil", description: "Filen får max vara 10MB stor.", variant: "destructive" });
       return;
     }
 
     setIsProcessingFile(true);
+    toast({ title: "Laddar upp...", description: "Skickar fil till molnet." });
     
     try {
       const timestamp = Date.now();
@@ -135,7 +136,7 @@ export default function AdminEditProperty() {
 
       setFormData((prev: any) => {
         if (type === 'floorPlan') {
-          return { ...prev, floorPlanFiles: [...prev.floorPlanFiles, newFile] };
+          return { ...prev, floorPlanFiles: [...(prev.floorPlanFiles || []), newFile] };
         } else {
           return { ...prev, otherDocsFiles: [newFile] };
         }
@@ -145,8 +146,9 @@ export default function AdminEditProperty() {
     } catch (error: any) {
       console.error("DETALJERAT FEL VID UPPLADDNING:", error);
       let errorMsg = "Ett oväntat fel uppstod.";
-      if (error.code === 'storage/unauthorized') errorMsg = "Behörighet saknas. Kontrollera Storage Rules.";
-      else if (error.code === 'storage/unknown') errorMsg = "Okänt fel. Kontrollera CORS-inställningar i Cloud Console.";
+      if (error.code === 'storage/unauthorized') errorMsg = "Behörighet saknas. Kontrollera Storage Rules och att CORS är satt.";
+      else if (error.code === 'storage/unknown') errorMsg = "Okänt fel. Kontrollera nätverk och CORS-inställningar.";
+      else if (error.code === 'storage/retry-limit-exceeded') errorMsg = "Timeout. Prova en mindre fil eller bättre uppkoppling.";
       
       toast({ 
         title: "Uppladdning misslyckades", 
@@ -303,17 +305,17 @@ export default function AdminEditProperty() {
             <CardContent>
               <div className="grid grid-cols-1 gap-8">
                 <div className="space-y-3">
-                  <Label className="font-bold text-primary">Planritningar ({formData.floorPlanFiles.length}/10)</Label>
+                  <Label className="font-bold text-primary">Planritningar ({formData.floorPlanFiles?.length || 0}/10)</Label>
                   <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-3">
                     <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
                     <input type="file" hidden ref={floorPlanInputRef} onChange={(e) => handleFileUpload(e, 'floorPlan')} accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
-                    <Button size="sm" variant="outline" className="gap-2" onClick={() => floorPlanInputRef.current?.click()} disabled={formData.floorPlanFiles.length >= 10 || isProcessingFile}>
+                    <Button size="sm" variant="outline" className="gap-2" onClick={() => floorPlanInputRef.current?.click()} disabled={(formData.floorPlanFiles?.length || 0) >= 10 || isProcessingFile}>
                       {isProcessingFile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                       Ladda upp ritning
                     </Button>
                   </div>
                   <div className="space-y-2">
-                    {formData.floorPlanFiles.map((file: any, i: number) => (
+                    {formData.floorPlanFiles?.map((file: any, i: number) => (
                       <div key={i} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm">
                         <div className="flex items-center gap-2 truncate">
                           <FileText className="h-4 w-4 shrink-0 text-accent" />
@@ -339,10 +341,10 @@ export default function AdminEditProperty() {
                     <input type="file" hidden ref={otherDocsInputRef} onChange={(e) => handleFileUpload(e, 'other')} accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
                     <Button size="sm" variant="outline" className="gap-2" onClick={() => otherDocsInputRef.current?.click()} disabled={isProcessingFile}>
                       {isProcessingFile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                      {formData.otherDocsFiles.length > 0 ? 'Ersätt jourinstruktion' : 'Ladda upp jourinstruktion'}
+                      {formData.otherDocsFiles?.length > 0 ? 'Ersätt jourinstruktion' : 'Ladda upp jourinstruktion'}
                     </Button>
                   </div>
-                  {formData.otherDocsFiles.map((file: any, i: number) => (
+                  {formData.otherDocsFiles?.map((file: any, i: number) => (
                     <div key={i} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm border-l-4 border-l-destructive">
                       <div className="flex items-center gap-2 truncate">
                         <FileText className="h-4 w-4 shrink-0 text-destructive" />
