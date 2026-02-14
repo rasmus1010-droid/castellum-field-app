@@ -12,7 +12,7 @@ service cloud.firestore {
     // --- Collection Rules ---
 
     match /users/{userId} {
-      // Krävs för att inloggningssidan ska kunna söka efter e-postadresser
+      // Krävs för att inloggningssidan ska kunna söka efter profiler och skapa sessioner
       allow read, write, list: if isSignedIn();
     }
 

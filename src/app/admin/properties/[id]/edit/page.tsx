@@ -101,11 +101,13 @@ export default function AdminEditProperty() {
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'floorPlan' | 'other') => {
     const file = e.target.files?.[0];
-    if (!file || !formData || !storage || !id) return;
+    if (!file || !formData || !storage || !id) {
+      console.warn("DEBUG: Uppladdning avbröts - saknar data", { file: !!file, formData: !!formData, storage: !!storage, id: !!id });
+      return;
+    }
 
-    console.log("DEBUG: Startar uppladdning för", file.name);
+    console.log("DEBUG: Startar uppladdning för", file.name, "av typ", type);
 
-    // Kontrollera storlek (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
       toast({ title: "För stor fil", description: "Filen får max vara 5MB stor.", variant: "destructive" });
       return;
@@ -114,14 +116,12 @@ export default function AdminEditProperty() {
     setIsProcessingFile(true);
     
     try {
-      // Skapa en unik sökväg
       const timestamp = Date.now();
       const storagePath = `properties/${id}/${type}/${timestamp}_${file.name}`;
       const fileRef = ref(storage, storagePath);
       
       console.log("DEBUG: Försöker ladda upp till:", storagePath);
       
-      // Genomför uppladdningen
       const snapshot = await uploadBytes(fileRef, file);
       console.log("DEBUG: Uppladdning klar, hämtar URL...");
       
@@ -133,29 +133,24 @@ export default function AdminEditProperty() {
         url: downloadURL
       };
 
-      if (type === 'floorPlan') {
-        setFormData((prev: any) => ({
-          ...prev,
-          floorPlanFiles: [...prev.floorPlanFiles, newFile]
-        }));
-      } else {
-        setFormData((prev: any) => ({
-          ...prev,
-          otherDocsFiles: [newFile]
-        }));
-      }
+      setFormData((prev: any) => {
+        if (type === 'floorPlan') {
+          return { ...prev, floorPlanFiles: [...prev.floorPlanFiles, newFile] };
+        } else {
+          return { ...prev, otherDocsFiles: [newFile] };
+        }
+      });
       
       toast({ title: "Fil uppladdad", description: file.name + " har sparats." });
     } catch (error: any) {
       console.error("DETALJERAT FEL VID UPPLADDNING:", error);
       toast({ 
         title: "Uppladdning misslyckades", 
-        description: "Kontrollera CORS och Storage-behörigheter i Firebase Console. Felkod: " + (error.code || "okänd"), 
+        description: "Kontrollera CORS och Storage-behörigheter. Felkod: " + (error.code || "okänd"), 
         variant: "destructive" 
       });
     } finally {
       setIsProcessingFile(false);
-      // Rensa input så samma fil kan väljas igen
       if (e.target) e.target.value = '';
     }
   };
@@ -264,7 +259,7 @@ export default function AdminEditProperty() {
               
               <div className="space-y-3 pt-4 border-t">
                 <Label className="flex items-center gap-2">
-                  <ImageIcon className="h-4 w-4" /> Fastighetsbild (Optimeras automatiskt)
+                  <ImageIcon className="h-4 w-4" /> Fastighetsbild
                 </Label>
                 <div className="flex flex-col gap-4">
                   {formData.thumbnail && (
@@ -300,20 +295,17 @@ export default function AdminEditProperty() {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Dokumentation & Ritningar</CardTitle>
-              <CardDescription>Filer sparas direkt i molnet för bästa prestanda.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 gap-8">
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <Label className="font-bold text-primary">Planritningar ({formData.floorPlanFiles.length}/10)</Label>
-                  </div>
+                  <Label className="font-bold text-primary">Planritningar ({formData.floorPlanFiles.length}/10)</Label>
                   <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-3">
                     <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
                     <input type="file" hidden ref={floorPlanInputRef} onChange={(e) => handleFileUpload(e, 'floorPlan')} accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
                     <Button size="sm" variant="outline" className="gap-2" onClick={() => floorPlanInputRef.current?.click()} disabled={formData.floorPlanFiles.length >= 10 || isProcessingFile}>
                       {isProcessingFile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                      {isProcessingFile ? 'Laddar upp...' : 'Ladda upp ritning'}
+                      Ladda upp ritning
                     </Button>
                   </div>
                   <div className="space-y-2">
@@ -324,10 +316,10 @@ export default function AdminEditProperty() {
                           <span className="truncate">{file.name}</span>
                         </div>
                         <div className="flex items-center gap-1">
-                          <Button variant="ghost" size="icon" className="h-6 w-6" asChild title="Ladda ner">
+                          <Button variant="ghost" size="icon" className="h-6 w-6" asChild>
                             <a href={file.url} target="_blank" rel="noopener noreferrer"><Download className="h-3 w-3" /></a>
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'floorPlan')} title="Ta bort">
+                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'floorPlan')}>
                             <X className="h-3 w-3" />
                           </Button>
                         </div>
@@ -353,10 +345,10 @@ export default function AdminEditProperty() {
                         <span className="truncate font-bold">{file.name}</span>
                       </div>
                       <div className="flex items-center gap-1">
-                        <Button variant="ghost" size="icon" className="h-6 w-6" asChild title="Ladda ner">
+                        <Button variant="ghost" size="icon" className="h-6 w-6" asChild>
                           <a href={file.url} target="_blank" rel="noopener noreferrer"><Download className="h-3 w-3" /></a>
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'other')} title="Ta bort">
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'other')}>
                           <X className="h-3 w-3" />
                         </Button>
                       </div>
@@ -470,7 +462,6 @@ export default function AdminEditProperty() {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Övrigt / Kommentarer</CardTitle>
-              <CardDescription>Synligt för alla användare under fliken "Övrigt".</CardDescription>
             </CardHeader>
             <CardContent>
               <Textarea 
