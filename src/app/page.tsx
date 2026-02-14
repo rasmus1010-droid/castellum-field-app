@@ -35,13 +35,15 @@ export default function LandingPage() {
     try {
       if (!db) throw new Error("Databasen är inte tillgänglig.");
 
-      // Tvinga persistent session så UID förblir stabilt
+      // Steg 1: Tvinga persistent session så UID förblir stabilt över flikar/omladdningar
       await setPersistence(auth, browserLocalPersistence);
 
       let userCredential;
       try {
+        // Försök logga in befintlig användare
         userCredential = await signInWithEmailAndPassword(auth, finalEmail, finalPassword);
       } catch (authError: any) {
+        // Om användaren inte finns, skapa kontot automatiskt (för demo-smidighet)
         if (authError.code === 'auth/user-not-found' || authError.code === 'auth/invalid-credential') {
           userCredential = await createUserWithEmailAndPassword(auth, finalEmail, finalPassword);
         } else {
@@ -50,9 +52,13 @@ export default function LandingPage() {
       }
 
       const uid = userCredential.user.uid;
+      console.log("Inloggad UID:", uid); // Logga för att bekräfta stabilitet
+
+      // Bestäm roll baserat på e-post
       const isAdmin = finalEmail === 'admin@castellum.se' || finalEmail.includes('rasmus.persson');
       const role = isAdmin ? 'Admin' : 'User';
 
+      // Uppdatera profil i Firestore utan att skriva över befintliga fält (som assignedProperties)
       await setDoc(doc(db, 'users', uid), {
         email: finalEmail,
         role: role,
@@ -62,6 +68,7 @@ export default function LandingPage() {
         updatedAt: new Date().toISOString()
       }, { merge: true });
 
+      // Skicka användaren till rätt dashboard
       router.push(role === 'Admin' ? '/admin' : '/dashboard');
       
     } catch (error: any) {
@@ -89,7 +96,7 @@ export default function LandingPage() {
               className="object-contain"
             />
           </div>
-          <span className="font-headline font-bold text-2xl text-primary tracking-tighter uppercase">DRIFTKARTAN</span>
+          <span className="font-headline font-bold text-2xl text-[#12332e] tracking-tighter uppercase">DRIFTKARTAN</span>
         </div>
       </header>
 
@@ -97,7 +104,7 @@ export default function LandingPage() {
         <div className="grid md:grid-cols-2 gap-12 max-w-5xl items-center">
           <div className="space-y-6">
             <h1 className="text-5xl font-headline font-bold text-foreground leading-tight">
-              Teknisk precision i din <span className="text-primary">fastighetsdrift.</span>
+              Teknisk precision i din <span className="text-[#12332e]">fastighetsdrift.</span>
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed">
               Driftkartan är Castellums portal för teknisk dokumentation, interaktiva ritningar och utbildning.
@@ -106,7 +113,7 @@ export default function LandingPage() {
 
           <Card className="shadow-xl border-none ring-1 ring-border bg-white">
             <CardHeader className="space-y-1">
-              <CardTitle className="text-2xl font-headline font-bold text-primary">Logga in</CardTitle>
+              <CardTitle className="text-2xl font-headline font-bold text-[#12332e]">Logga in</CardTitle>
               <CardDescription>
                 Använd din Castellum-e-post för att fortsätta.
               </CardDescription>
@@ -114,7 +121,7 @@ export default function LandingPage() {
             <CardContent>
               <form onSubmit={(e) => handleLogin(e)} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-primary font-semibold">E-post</Label>
+                  <Label htmlFor="email" className="text-[#12332e] font-semibold">E-post</Label>
                   <Input 
                     id="email" 
                     type="email" 
@@ -125,7 +132,7 @@ export default function LandingPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="password" className="text-primary font-semibold">Lösenord</Label>
+                  <Label htmlFor="password" className="text-[#12332e] font-semibold">Lösenord</Label>
                   <Input 
                     id="password" 
                     type="password" 
@@ -134,7 +141,7 @@ export default function LandingPage() {
                     onChange={(e) => setPassword(e.target.value)}
                   />
                 </div>
-                <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading}>
+                <Button type="submit" className="w-full bg-[#12332e] hover:bg-[#12332e]/90" disabled={isLoading}>
                   {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Logga in"}
                   {!isLoading && <ArrowRight className="ml-2 h-4 w-4" />}
                 </Button>
@@ -160,7 +167,7 @@ export default function LandingPage() {
 
       <footer className="py-8 border-t bg-white mt-auto">
         <div className="container mx-auto px-4 text-sm text-muted-foreground text-center">
-          <p>© 2024 Castellum Fastigheter AB. Driftkartan v1.0.3</p>
+          <p>© 2024 Castellum Fastigheter AB. Driftkartan v1.0.4</p>
         </div>
       </footer>
     </div>
