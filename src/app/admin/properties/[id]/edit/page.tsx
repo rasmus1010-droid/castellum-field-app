@@ -104,18 +104,19 @@ export default function AdminEditProperty() {
     if (!file) return;
 
     if (!formData || !storage || !id) {
-      toast({ title: "Systemfel", description: "Kunde inte initiera uppladdning.", variant: "destructive" });
+      toast({ title: "Systemfel", description: "Väntar på initiering...", variant: "destructive" });
       return;
     }
 
     setIsProcessingFile(true);
-    toast({ title: "Laddar upp...", description: `Skickar ${file.name} till molnet.` });
+    toast({ title: "Laddar upp...", description: file.name });
     
     try {
       const timestamp = Date.now();
       const storagePath = `properties/${id}/${type}/${timestamp}_${file.name}`;
-      const fileRef = ref(storage, storagePath);
+      console.log("DEBUG: Försöker ladda upp till:", storagePath);
       
+      const fileRef = ref(storage, storagePath);
       const snapshot = await uploadBytes(fileRef, file);
       const downloadURL = await getDownloadURL(snapshot.ref);
 
@@ -132,12 +133,12 @@ export default function AdminEditProperty() {
         }
       });
       
-      toast({ title: "Fil uppladdad", description: file.name + " har sparats." });
+      toast({ title: "Fil uppladdad", description: file.name });
     } catch (error: any) {
       console.error("DEBUG: UPLOAD ERROR:", error);
       toast({ 
         title: "Uppladdning misslyckades", 
-        description: error.message || "Ett behörighetsfel uppstod.", 
+        description: error.message || "Ett fel uppstod.", 
         variant: "destructive" 
       });
     } finally {
