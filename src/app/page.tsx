@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -29,7 +28,7 @@ export default function LandingPage() {
     setIsLoading(true);
     
     try {
-      // 1. Logga in anonymt FÖRST
+      // 1. Logga in anonymt FÖRST för att få behörighet att läsa databasen
       const userCredential = await signInAnonymously(auth);
       const uid = userCredential.user.uid;
 
@@ -40,13 +39,14 @@ export default function LandingPage() {
       let masterProfile: any = null;
       let masterProfileId: string = '';
 
+      // Vi letar efter dokumentet som INTE är en temporär session
       const masterDoc = querySnapshot.docs.find(d => !d.data().isSession);
 
       if (masterDoc) {
         masterProfile = masterDoc.data();
         masterProfileId = masterDoc.id;
       } else if (finalEmail === 'admin@castellum.se') {
-        // Bootstrap admin
+        // Bootstrap admin om databasen är tom
         masterProfile = {
           id: 'admin_master',
           email: 'admin@castellum.se',
@@ -61,12 +61,13 @@ export default function LandingPage() {
         throw new Error("Användaren hittades inte.");
       }
 
-      // 3. Kontrollera lösenord
+      // 3. Kontrollera lösenord (hoppa över vid snabbknappar i demo)
       if (!overrideEmail && password !== masterProfile.password) {
         throw new Error("Fel lösenord.");
       }
 
-      // 4. Skapa session
+      // 4. Skapa en session-profil kopplad till det anonyma UID:t
+      // Detta dokument gör att firestore.rules ser din roll direkt
       await setDoc(doc(db, 'users', uid), {
         role: masterProfile.role,
         name: masterProfile.name,
@@ -76,7 +77,7 @@ export default function LandingPage() {
         createdAt: new Date().toISOString()
       });
 
-      // 5. Navigera
+      // 5. Navigera till rätt vy
       router.push(masterProfile.role === 'Admin' ? '/admin' : '/dashboard');
     } catch (error: any) {
       console.error("Inloggningsfel:", error);
