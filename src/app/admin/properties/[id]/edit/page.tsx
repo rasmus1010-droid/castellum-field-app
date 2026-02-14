@@ -136,7 +136,7 @@ export default function AdminEditProperty() {
         const ctx = canvas.getContext('2d');
         ctx?.drawImage(img, 0, 0, width, height);
 
-        // Komprimera till JPEG 0.7 kvalitet
+        // Komprimera till JPEG 0.7 kvalitet (brukar bli < 100KB)
         const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
         
         setFormData({
@@ -267,7 +267,7 @@ export default function AdminEditProperty() {
                       Ladda upp
                     </Button>
                   </div>
-                  <p className="text-[10px] text-muted-foreground italic">Bilder skalas ner automatiskt för att spara utrymme och öka hastighet.</p>
+                  <p className="text-[10px] text-muted-foreground italic">Bilder skalas ner automatiskt för att rymmas i databasen och laddas snabbt.</p>
                 </div>
               </div>
             </CardContent>

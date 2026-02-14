@@ -70,11 +70,8 @@ export default function AdminAddProperty() {
     if (!db || !user) return;
     setIsSaving(true);
     
-    const propertyId = formData.name.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
-    
     addDocumentNonBlocking(collection(db, 'properties'), {
       ...formData,
-      thumbnail: formData.thumbnail || `/properties/${propertyId}.jpg`,
       createdAt: new Date().toISOString(),
       createdBy: user.uid
     });
@@ -119,7 +116,6 @@ export default function AdminAddProperty() {
         let width = img.width;
         let height = img.height;
 
-        // Skala ner bilden om den är bredare än 800px
         const MAX_WIDTH = 800;
         if (width > MAX_WIDTH) {
           height *= MAX_WIDTH / width;
@@ -131,7 +127,6 @@ export default function AdminAddProperty() {
         const ctx = canvas.getContext('2d');
         ctx?.drawImage(img, 0, 0, width, height);
 
-        // Komprimera till JPEG 0.7 kvalitet
         const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
         
         setFormData({
@@ -160,11 +155,11 @@ export default function AdminAddProperty() {
   if (isUserLoading) return <div className="flex justify-center p-20"><Loader2 className="animate-spin" /></div>;
 
   const roles = [
-    { label: 'Fastighetsansvarig', name: 'propertyManager' },
-    { label: 'Teknisk förvaltare', name: 'technicalManager' },
-    { label: 'Bitr. teknisk förvaltare', name: 'assistantTechnicalManager' },
-    { label: 'Kommersiell förvaltare', name: 'commercialManager' },
-    { label: 'Bitr. kommersiell förvaltare', name: 'assistantCommercialManager' }
+    { label: 'Fastighetsansvarig', key: 'propertyManager' },
+    { label: 'Teknisk förvaltare', key: 'technicalManager' },
+    { label: 'Bitr. teknisk förvaltare', key: 'assistantTechnicalManager' },
+    { label: 'Kommersiell förvaltare', key: 'commercialManager' },
+    { label: 'Bitr. kommersiell förvaltare', key: 'assistantCommercialManager' }
   ];
 
   return (
@@ -225,9 +220,6 @@ export default function AdminAddProperty() {
                         fill 
                         className="object-cover"
                         unoptimized={formData.thumbnail.startsWith('data:')}
-                        onError={(e) => {
-                          (e.target as any).src = `https://picsum.photos/seed/new/600/400`;
-                        }}
                       />
                       <Button 
                         variant="destructive" 
@@ -340,13 +332,7 @@ export default function AdminAddProperty() {
               <CardTitle className="text-lg">Ansvarig Personal</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {[
-                { label: 'Fastighetsansvarig', key: 'propertyManager' },
-                { label: 'Teknisk förvaltare', key: 'technicalManager' },
-                { label: 'Bitr. teknisk förvaltare', key: 'assistantTechnicalManager' },
-                { label: 'Kommersiell förvaltare', key: 'commercialManager' },
-                { label: 'Bitr. kommersiell förvaltare', key: 'assistantCommercialManager' }
-              ].map((role) => (
+              {roles.map((role) => (
                 <div key={role.key} className="space-y-2">
                   <Label>{role.label}</Label>
                   <Popover>
