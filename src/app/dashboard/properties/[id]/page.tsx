@@ -202,8 +202,16 @@ export default function PropertyDetailPage() {
                           <TableRow key={i} className="hover:bg-accent/5">
                             <TableCell className="font-bold text-primary">{contact.service}</TableCell>
                             <TableCell>{contact.company}</TableCell>
-                            <TableCell>{contact.phone}</TableCell>
-                            <TableCell>{contact.email}</TableCell>
+                            <TableCell>
+                              <a href={`tel:${contact.phone}`} className="text-accent hover:underline">
+                                {contact.phone}
+                              </a>
+                            </TableCell>
+                            <TableCell>
+                              <a href={`mailto:${contact.email}`} className="text-accent hover:underline">
+                                {contact.email}
+                              </a>
+                            </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -252,7 +260,13 @@ export default function PropertyDetailPage() {
                           <TableRow key={col.id} className="hover:bg-accent/5">
                             <TableCell className="font-bold text-primary">{col.name}</TableCell>
                             <TableCell className="text-xs">{col.businessArea || '-'}</TableCell>
-                            <TableCell className="text-sm">{col.mobile || col.phone || '-'}</TableCell>
+                            <TableCell className="text-sm">
+                              {col.mobile || col.phone ? (
+                                <a href={`tel:${col.mobile || col.phone}`} className="text-accent hover:underline">
+                                  {col.mobile || col.phone}
+                                </a>
+                              ) : '-'}
+                            </TableCell>
                             <TableCell>
                               <a href={`mailto:${col.email}`} className="text-accent hover:underline flex items-center gap-1">
                                 <Mail className="h-3 w-3" />
