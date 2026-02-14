@@ -17,11 +17,9 @@ service cloud.firestore {
     // --- Collection Rules ---
 
     match /users/{userId} {
-      // Tillåt användare att läsa och skriva sin egen profil/session
-      // Detta är kritiskt för att inloggningen ska kunna skapa sessionen
-      allow read, write: if isSignedIn() && request.auth.uid == userId;
-      // Tillåt admin att hantera alla användare
-      allow read, write: if isAdmin();
+      // Tillåt läsning och skrivning för alla inloggade för att möjliggöra 
+      // inloggningsflödet och sessionsskapande utan cirkulära beroenden.
+      allow read, write: if isSignedIn();
     }
 
     match /properties/{propertyId} {

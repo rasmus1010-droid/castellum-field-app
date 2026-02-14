@@ -28,7 +28,7 @@ export default function LandingPage() {
     setIsLoading(true);
     
     try {
-      // 1. Logga in anonymt FÖRST för att få behörighet att läsa databasen
+      // 1. Logga in anonymt för att få behörighet att läsa databasen
       const userCredential = await signInAnonymously(auth);
       const uid = userCredential.user.uid;
 
@@ -39,7 +39,7 @@ export default function LandingPage() {
       let masterProfile: any = null;
       let masterProfileId: string = '';
 
-      // Vi letar efter dokumentet som INTE är en temporär session
+      // Leta efter dokumentet som INTE är en temporär session
       const masterDoc = querySnapshot.docs.find(d => !d.data().isSession);
 
       if (masterDoc) {
@@ -61,13 +61,12 @@ export default function LandingPage() {
         throw new Error("Användaren hittades inte.");
       }
 
-      // 3. Kontrollera lösenord (hoppa över vid snabbknappar i demo)
+      // 3. Kontrollera lösenord (hoppa över vid snabbknappar i demo om det är override)
       if (!overrideEmail && password !== masterProfile.password) {
         throw new Error("Fel lösenord.");
       }
 
       // 4. Skapa en session-profil kopplad till det anonyma UID:t
-      // Detta dokument gör att firestore.rules ser din roll direkt
       await setDoc(doc(db, 'users', uid), {
         role: masterProfile.role,
         name: masterProfile.name,
@@ -77,7 +76,7 @@ export default function LandingPage() {
         createdAt: new Date().toISOString()
       });
 
-      // 5. Navigera till rätt vy
+      // 5. Navigera
       router.push(masterProfile.role === 'Admin' ? '/admin' : '/dashboard');
     } catch (error: any) {
       console.error("Inloggningsfel:", error);
@@ -138,7 +137,6 @@ export default function LandingPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="password" className="text-primary font-semibold">Lösenord</Label>
-                    <button type="button" className="text-xs text-destructive hover:underline font-bold">Glömt?</button>
                   </div>
                   <Input 
                     id="password" 
@@ -175,10 +173,6 @@ export default function LandingPage() {
       <footer className="py-8 border-t bg-white">
         <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-muted-foreground">
           <p>© 2024 Castellum Fastigheter AB. Driftkartan v1.0.1</p>
-          <div className="flex gap-6">
-            <a href="#" className="hover:text-primary transition-colors">Support</a>
-            <a href="#" className="hover:text-primary transition-colors">Instruktioner</a>
-          </div>
         </div>
       </footer>
     </div>
