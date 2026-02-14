@@ -3,8 +3,8 @@ rules_version = '2';
 service cloud.storage {
   match /b/{bucket}/o {
     match /{allPaths=**} {
-      // Ändrat från role-check till bara isSignedIn() eftersom rollen inte finns i auth-token än.
-      // Detta säkerställer att inloggade medarbetare faktiskt kan ladda upp.
+      // Tillåt läsning och skrivning för alla inloggade medarbetare.
+      // Detta är nödvändigt för att uppladdning ska fungera innan Custom Claims (roller) satts upp.
       allow read, write: if request.auth != null;
     }
   }

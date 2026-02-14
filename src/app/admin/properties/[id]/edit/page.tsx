@@ -103,31 +103,28 @@ export default function AdminEditProperty() {
     const file = e.target.files?.[0];
     if (!file || !formData || !storage || !id) return;
 
-    if (type === 'floorPlan' && formData.floorPlanFiles.length >= 10) {
-      toast({ title: "Gräns nådd", description: "Max 10 planritningar tillåtna.", variant: "destructive" });
-      return;
-    }
-    if (type === 'other' && formData.otherDocsFiles.length >= 1) {
-      toast({ title: "Gräns nådd", description: "Max 1 jourinstruktion tillåten.", variant: "destructive" });
-      return;
-    }
-
+    // Kontrollera storlek
     if (file.size > 5 * 1024 * 1024) {
       toast({ title: "För stor fil", description: "Filen får max vara 5MB stor.", variant: "destructive" });
       return;
     }
 
     setIsProcessingFile(true);
-    toast({ title: "Laddar upp...", description: "Filen skickas till molnet." });
-
+    
     try {
-      const storagePath = `properties/${id}/${type}/${Date.now()}_${file.name}`;
+      // Skapa en unik sökväg
+      const timestamp = Date.now();
+      const storagePath = `properties/${id}/${type}/${timestamp}_${file.name}`;
       const fileRef = ref(storage, storagePath);
       
-      console.log("Starting upload to:", storagePath);
+      console.log("Försöker ladda upp till:", storagePath);
+      
+      // Genomför uppladdningen
       const snapshot = await uploadBytes(fileRef, file);
+      console.log("Uppladdning klar, hämtar URL...");
+      
       const downloadURL = await getDownloadURL(snapshot.ref);
-      console.log("Upload complete. URL:", downloadURL);
+      console.log("URL hämtad:", downloadURL);
 
       const newFile = {
         name: file.name,
@@ -145,24 +142,13 @@ export default function AdminEditProperty() {
           otherDocsFiles: [newFile]
         }));
       }
-      toast({ title: "Fil uppladdad", description: "Filen har sparats i molnet." });
-    } catch (error: any) {
-      console.error("DEBUG: Detailed upload error:", error);
-      console.error("DEBUG: Error Code:", error.code);
-      console.error("DEBUG: Error Message:", error.message);
       
-      let errorMsg = "Kunde inte spara filen.";
-      if (error.code === 'storage/unauthorized') {
-        errorMsg = "Behörighet saknas. Kontrollera Storage Rules.";
-      } else if (error.code === 'storage/retry-limit-exceeded') {
-        errorMsg = "Uppladdningen tog för lång tid eller avbröts.";
-      } else if (error.code === 'storage/canceled') {
-        errorMsg = "Uppladdningen avbröts.";
-      }
-
+      toast({ title: "Fil uppladdad", description: file.name + " har sparats." });
+    } catch (error: any) {
+      console.error("DETALJERAT FEL VID UPPLADDNING:", error);
       toast({ 
         title: "Uppladdning misslyckades", 
-        description: errorMsg, 
+        description: "Kontrollera CORS och Storage-behörigheter i Firebase Console. Felkod: " + (error.code || "okänd"), 
         variant: "destructive" 
       });
     } finally {
@@ -311,7 +297,7 @@ export default function AdminEditProperty() {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Dokumentation & Ritningar</CardTitle>
-              <CardDescription>Filer upp till 5MB sparas i molnet.</CardDescription>
+              <CardDescription>Filer sparas direkt i molnet för bästa prestanda.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 gap-8">
@@ -324,7 +310,7 @@ export default function AdminEditProperty() {
                     <input type="file" hidden ref={floorPlanInputRef} onChange={(e) => handleFileUpload(e, 'floorPlan')} accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
                     <Button size="sm" variant="outline" className="gap-2" onClick={() => floorPlanInputRef.current?.click()} disabled={formData.floorPlanFiles.length >= 10 || isProcessingFile}>
                       {isProcessingFile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                      Ladda upp ritning
+                      {isProcessingFile ? 'Laddar upp...' : 'Ladda upp ritning'}
                     </Button>
                   </div>
                   <div className="space-y-2">
