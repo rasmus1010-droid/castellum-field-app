@@ -22,7 +22,9 @@ export function Navbar({ role = 'User' }: { role?: string }) {
   const sessionRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
   const { data: sessionData } = useDoc(sessionRef);
 
+  // Om masterId finns (från provisionerad session), använd det. Annars använd Auth UID om det inte är en session.
   const masterId = sessionData?.masterId || (user?.uid && !sessionData?.isSession ? user.uid : null);
+  
   const userProfileRef = useMemoFirebase(() => (db && masterId) ? doc(db, 'users', masterId) : null, [db, masterId]);
   const { data: userProfile } = useDoc(masterId ? userProfileRef : null);
 
@@ -133,7 +135,6 @@ export function Navbar({ role = 'User' }: { role?: string }) {
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="my-1" />
               
-              {/* UID Debug Info - för att bekräfta stabil session */}
               <div className="px-3 py-2 flex items-center gap-2 text-[10px] text-muted-foreground bg-muted/20 rounded mb-1">
                 <Fingerprint className="h-3 w-3" />
                 <span className="truncate font-mono">UID: {user?.uid}</span>

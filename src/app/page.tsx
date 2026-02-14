@@ -9,8 +9,8 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore, useUser } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, getDoc, collection, query, where, getDocs, setDoc } from 'firebase/firestore';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 
@@ -30,12 +30,13 @@ export default function LandingPage() {
         if (!db) return;
         const docRef = doc(db, 'users', user.uid);
         const docSnap = await getDoc(docRef);
+        
+        let role = 'User';
         if (docSnap.exists()) {
-          const role = docSnap.data().role;
-          router.push(role === 'Admin' ? '/admin' : '/dashboard');
-        } else {
-          router.push('/dashboard');
+          role = docSnap.data().role || 'User';
         }
+        
+        router.push(role === 'Admin' ? '/admin' : '/dashboard');
       };
       checkRole();
     }
@@ -46,35 +47,74 @@ export default function LandingPage() {
     const finalEmail = email.toLowerCase().trim();
     const finalPassword = password;
     
-    if (!finalEmail || !finalPassword) return;
+    if (!finalEmail || !finalPassword || !db) return;
     
     setIsLoading(true);
     
     try {
-      // Strikt inloggning - skapar ALDRIG nya användare
-      const userCredential = await signInWithEmailAndPassword(auth, finalEmail, finalPassword);
-      console.log("Inloggning lyckades. UID:", userCredential.user.uid);
-      
-      toast({
-        title: "Välkommen tillbaka",
-        description: "Loggar in...",
-      });
+      // 1. Sök i Firestore efter användaren i det befintliga registret
+      const usersRef = collection(db, 'users');
+      const q = query(usersRef, where('email', '==', finalEmail));
+      const querySnapshot = await getDocs(q);
 
-    } catch (error: any) {
-      // Logga som varning istället för error för att undvika Next.js overlay
-      console.warn("Inloggningsförsök misslyckades:", error.code);
-      
-      let message = "Kontrollera dina uppgifter och försök igen.";
-      
-      if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
-        message = "Felaktig e-post eller lösenord. Kontrollera att användaren är skapad i Firebase Console.";
-      } else if (error.code === 'auth/wrong-password') {
-        message = "Felaktigt lösenord.";
+      if (querySnapshot.empty) {
+        toast({
+          title: "Användaren hittades inte",
+          description: "E-postadressen finns inte i systemregistret.",
+          variant: "destructive"
+        });
+        setIsLoading(false);
+        return;
+      }
+
+      const masterDoc = querySnapshot.docs[0];
+      const masterData = masterDoc.data();
+      const masterId = masterDoc.id; // t.ex. "u_rasmus"
+
+      // 2. Kontrollera lösenordet mot Firestore-dokumentet (enligt din bild)
+      if (masterData.password !== finalPassword) {
+        toast({
+          title: "Fel lösenord",
+          description: "Lösenordet stämmer inte med registret.",
+          variant: "destructive"
+        });
+        setIsLoading(false);
+        return;
+      }
+
+      // 3. Försök logga in i Firebase Auth
+      try {
+        await signInWithEmailAndPassword(auth, finalEmail, finalPassword);
+      } catch (authError: any) {
+        // Om användaren finns i Firestore men inte i Auth, skapa kontot nu (Provisioning)
+        if (authError.code === 'auth/user-not-found' || authError.code === 'auth/invalid-credential') {
+          console.log("Skapar Auth-konto för befintlig registeranvändare...");
+          const newUserCred = await createUserWithEmailAndPassword(auth, finalEmail, finalPassword);
+          
+          // Skapa en sessions-koppling i Firestore för det nya stabila UID:t
+          await setDoc(doc(db, 'users', newUserCred.user.uid), {
+            masterId: masterId,
+            email: finalEmail,
+            role: masterData.role || 'User',
+            name: masterData.name || '',
+            isSession: true,
+            createdAt: new Date().toISOString()
+          });
+        } else {
+          throw authError;
+        }
       }
       
       toast({
+        title: "Inloggning lyckades",
+        description: "Välkommen till Driftkartan.",
+      });
+
+    } catch (error: any) {
+      console.warn("Systemfel vid inloggning:", error.code);
+      toast({
         title: "Inloggning misslyckades",
-        description: message,
+        description: "Ett tekniskt fel uppstod. Försök igen senare.",
         variant: "destructive"
       });
     } finally {
@@ -115,7 +155,7 @@ export default function LandingPage() {
           <Card className="shadow-xl border-none ring-1 ring-border bg-white">
             <CardHeader className="space-y-1">
               <CardTitle className="text-2xl font-headline font-bold text-[#12332e]">Logga in</CardTitle>
-              <CardDescription>Endast för behörig personal. Konton skapas av administratör.</CardDescription>
+              <CardDescription>Använd dina inloggningsuppgifter från registret.</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleLogin} className="space-y-4">
@@ -135,7 +175,7 @@ export default function LandingPage() {
                   <Input 
                     id="password" 
                     type="password" 
-                    placeholder="******"
+                    placeholder="Ditt registerlösenord"
                     value={password} 
                     onChange={(e) => setPassword(e.target.value)} 
                     required
@@ -148,7 +188,7 @@ export default function LandingPage() {
               </form>
               <div className="mt-4 text-center">
                 <p className="text-xs text-muted-foreground">
-                  Saknar du inloggning? Kontakta din tekniska förvaltare för att få ett konto upplagt.
+                  Inloggning sker mot det centrala fastighetsregistret.
                 </p>
               </div>
             </CardContent>
