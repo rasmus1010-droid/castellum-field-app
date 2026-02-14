@@ -59,8 +59,10 @@ export default function AdminInstallationsList() {
           </Button>
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Tekniska Installationer</h1>
         </div>
-        <Button className="bg-accent" disabled>
-          <Plus className="mr-2 h-4 w-4" /> Ny Installation
+        <Button className="bg-accent" asChild>
+          <Link href="/admin/installations/new">
+            <Plus className="mr-2 h-4 w-4" /> Ny Installation
+          </Link>
         </Button>
       </div>
 
@@ -85,7 +87,7 @@ export default function AdminInstallationsList() {
             </div>
           ) : filteredInstallations.length === 0 ? (
             <div className="text-center py-12 border-2 border-dashed rounded-xl text-muted-foreground my-8">
-              {filterText ? "Inga matchande installationer hittades." : "Inga installationer hittades. Använd import-knappen på admin-dashboarden."}
+              {filterText ? "Inga matchande installationer hittades." : "Inga installationer hittades. Använd import-knappen på admin-dashboarden eller skapa en ny."}
             </div>
           ) : (
             <Table>
@@ -117,8 +119,10 @@ export default function AdminInstallationsList() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="icon" disabled title="Redigera">
-                            <Edit2 className="h-4 w-4 text-muted-foreground" />
+                          <Button variant="ghost" size="icon" asChild title="Redigera">
+                            <Link href={`/admin/installations/${inst.id}/edit`}>
+                              <Edit2 className="h-4 w-4 text-muted-foreground" />
+                            </Link>
                           </Button>
                           <Button variant="ghost" size="icon" onClick={() => handleDelete(inst.id, inst.title)} title="Ta bort">
                             <Trash2 className="h-4 w-4 text-destructive" />
