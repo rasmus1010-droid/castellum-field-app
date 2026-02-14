@@ -28,47 +28,48 @@ export default function LandingPage() {
     setIsLoading(true);
     
     try {
-      // 1. Logga in anonymt för att få behörighet att läsa databasen
+      // 1. Logga in anonymt först för att få rättigheter att söka i databasen
       const userCredential = await signInAnonymously(auth);
       const uid = userCredential.user.uid;
 
       if (!db) throw new Error("Databasen är inte tillgänglig.");
 
-      // 2. Sök efter Master-profilen
-      const q = query(collection(db, 'users'), where('email', '==', finalEmail));
+      // 2. Sök efter Master-profilen baserat på e-post
+      const usersRef = collection(db, 'users');
+      const q = query(usersRef, where('email', '==', finalEmail));
       const querySnapshot = await getDocs(q);
       
       let masterProfile: any = null;
       let masterProfileId: string = '';
 
-      // Leta efter dokumentet som INTE är en temporär session
+      // Hitta den riktiga profilen (inte en temporär session)
       const masterDoc = querySnapshot.docs.find(d => !d.data().isSession);
 
       if (masterDoc) {
         masterProfile = masterDoc.data();
         masterProfileId = masterDoc.id;
       } else if (finalEmail === 'admin@castellum.se') {
-        // Bootstrap admin om databasen är tom
+        // Skapa admin-konto om det saknas (Bootstrap)
+        masterProfileId = 'admin_master';
         masterProfile = {
-          id: 'admin_master',
+          id: masterProfileId,
           email: 'admin@castellum.se',
           password: 'password',
           role: 'Admin',
           name: 'Systemadministratör',
           isSession: false
         };
-        masterProfileId = 'admin_master';
-        await setDoc(doc(db, 'users', 'admin_master'), masterProfile);
+        await setDoc(doc(db, 'users', masterProfileId), masterProfile);
       } else {
         throw new Error("Användaren hittades inte.");
       }
 
-      // 3. Kontrollera lösenord (hoppa över vid snabbknappar i demo om det är override)
+      // 3. Kontrollera lösenord om det inte är en demo-knapp
       if (!overrideEmail && password !== masterProfile.password) {
         throw new Error("Fel lösenord.");
       }
 
-      // 4. Skapa en session-profil kopplad till det anonyma UID:t
+      // 4. Skapa en sessions-profil kopplad till det anonyma UID:t
       await setDoc(doc(db, 'users', uid), {
         role: masterProfile.role,
         name: masterProfile.name,
@@ -78,7 +79,7 @@ export default function LandingPage() {
         createdAt: new Date().toISOString()
       });
 
-      // 5. Navigera
+      // 5. Omdirigera
       router.push(masterProfile.role === 'Admin' ? '/admin' : '/dashboard');
     } catch (error: any) {
       console.error("Inloggningsfel:", error);
@@ -137,9 +138,7 @@ export default function LandingPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="password" className="text-primary font-semibold">Lösenord</Label>
-                  </div>
+                  <Label htmlFor="password" className="text-primary font-semibold">Lösenord</Label>
                   <Input 
                     id="password" 
                     type="password" 

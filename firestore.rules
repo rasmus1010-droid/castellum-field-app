@@ -8,38 +8,27 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isAdmin() {
-      return isSignedIn() && 
-        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' ||
-         exists(/databases/$(database)/documents/users/admin_master) == false); 
-    }
-
     // --- Collection Rules ---
 
     match /users/{userId} {
-      // Tillåt läsning och skrivning för alla inloggade för att möjliggöra 
-      // inloggningsflödet och sessionsskapande utan cirkulära beroenden.
-      allow read, write: if isSignedIn();
+      // Krävs för att inloggningssidan ska kunna söka efter e-postadresser
+      allow read, write, list: if isSignedIn();
     }
 
     match /properties/{propertyId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn(); 
+      allow read, write: if isSignedIn();
     }
 
     match /ue_contact_lists/{listId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn();
+      allow read, write: if isSignedIn();
     }
 
     match /quizzes/{quizId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn();
+      allow read, write: if isSignedIn();
     }
 
     match /installations/{installationId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn();
+      allow read, write: if isSignedIn();
     }
     
     match /{path=**} {
