@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, GraduationCap, FileText } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, GraduationCap, FileText, Settings } from 'lucide-react';
 import { collection, doc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -26,6 +26,9 @@ export default function AdminQuizzesList() {
 
   const quizzesQuery = useMemoFirebase(() => (db && user) ? collection(db, 'quizzes') : null, [db, user]);
   const { data: quizzes, isLoading: isCollectionLoading } = useCollection(quizzesQuery);
+
+  const installationsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'installations') : null, [db, user]);
+  const { data: installations } = useCollection(installationsQuery);
 
   const handleDelete = (id: string, title: string) => {
     if (!db || !window.confirm(`Är du säker på att du vill ta bort quizet "${title}"?`)) return;
@@ -48,13 +51,15 @@ export default function AdminQuizzesList() {
           </Button>
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Hantera Quiz & Utbildning</h1>
         </div>
-        <Button className="bg-accent" disabled>
-          <Plus className="mr-2 h-4 w-4" /> Nytt Quiz
+        <Button className="bg-accent" asChild>
+          <Link href="/admin/quizzes/new">
+            <Plus className="mr-2 h-4 w-4" /> Nytt Quiz
+          </Link>
         </Button>
       </div>
 
       <Card>
-        <CardHeader className="pb-3">
+        <CardHeader className="pb-3 border-b bg-muted/10">
           <div className="flex items-center gap-4">
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -67,14 +72,14 @@ export default function AdminQuizzesList() {
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0">
           {isLoading ? (
             <div className="flex items-center justify-center h-64">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           ) : filteredQuizzes.length === 0 ? (
-            <div className="text-center py-12 border-2 border-dashed rounded-xl text-muted-foreground">
-              {filterText ? "Inga matchande quiz hittades." : "Inga quiz hittades. Använd Seed-knappen på Dashboarden."}
+            <div className="text-center py-12 border-2 border-dashed rounded-xl text-muted-foreground my-8">
+              {filterText ? "Inga matchande quiz hittades." : "Inga quiz hittades. Skapa ett nytt för att komma igång."}
             </div>
           ) : (
             <Table>
@@ -82,39 +87,56 @@ export default function AdminQuizzesList() {
                 <TableRow>
                   <TableHead className="w-12"></TableHead>
                   <TableHead>Titel</TableHead>
-                  <TableHead>Beskrivning</TableHead>
+                  <TableHead>Kopplad till</TableHead>
                   <TableHead>Antal frågor</TableHead>
                   <TableHead className="text-right">Åtgärder</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredQuizzes.sort((a, b) => a.title.localeCompare(b.title)).map((quiz) => (
-                  <TableRow key={quiz.id} className="hover:bg-muted/50">
-                    <TableCell>
-                      <GraduationCap className="h-5 w-5 text-primary/60" />
-                    </TableCell>
-                    <TableCell className="font-bold text-primary">{quiz.title}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground truncate max-w-xs">
-                      {quiz.description}
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      <div className="flex items-center gap-1">
-                        <FileText className="h-4 w-4 text-muted-foreground" />
-                        {quiz.questions?.length || 0} st
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="icon" disabled title="Redigera">
-                          <Edit2 className="h-4 w-4 text-muted-foreground" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(quiz.id, quiz.title)} title="Ta bort">
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {filteredQuizzes.sort((a, b) => a.title.localeCompare(b.title)).map((quiz) => {
+                  const installation = installations?.find(i => i.id === quiz.installationId);
+                  return (
+                    <TableRow key={quiz.id} className="hover:bg-muted/50 transition-colors">
+                      <TableCell>
+                        <GraduationCap className="h-5 w-5 text-primary/60" />
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <span className="font-bold text-primary">{quiz.title}</span>
+                          <span className="text-xs text-muted-foreground truncate max-w-xs">{quiz.description}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {installation ? (
+                          <div className="flex items-center gap-1 text-sm text-accent font-medium">
+                            <Settings className="h-3 w-3" />
+                            {installation.title}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground italic">Fristående</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        <div className="flex items-center gap-1">
+                          <FileText className="h-4 w-4 text-muted-foreground" />
+                          {quiz.questions?.length || 0} st
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button variant="ghost" size="icon" asChild title="Redigera">
+                            <Link href={`/admin/quizzes/${quiz.id}/edit`}>
+                              <Edit2 className="h-4 w-4 text-muted-foreground" />
+                            </Link>
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleDelete(quiz.id, quiz.title)} title="Ta bort">
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           )}
