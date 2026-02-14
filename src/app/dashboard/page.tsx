@@ -75,10 +75,9 @@ export default function DashboardPage() {
               </div>
             ) : (
               assignedProps.map(prop => {
-                // Bildlogik: Prioritera manuell thumbnail, sen lokal fil, sen picsum
-                const imageUrl = prop.thumbnail && prop.thumbnail.startsWith('http') 
-                  ? prop.thumbnail 
-                  : (prop.thumbnail || `/properties/${prop.id}.jpg`);
+                // Bildlogik: Prioritera manuell bild (URL eller Base64), sen lokal fil
+                const hasManualThumbnail = prop.thumbnail && (prop.thumbnail.startsWith('http') || prop.thumbnail.startsWith('data:'));
+                const imageUrl = hasManualThumbnail ? prop.thumbnail : `/properties/${prop.id}.jpg`;
 
                 return (
                   <Link key={prop.id} href={`/dashboard/properties/${prop.id}`}>

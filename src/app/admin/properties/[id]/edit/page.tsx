@@ -10,12 +10,13 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { ArrowLeft, Save, FileText, Upload, Loader2, Search, Check, ChevronsUpDown, X, ImageIcon } from 'lucide-react';
+import { ArrowLeft, Save, FileText, Upload, Loader2, Search, Check, ChevronsUpDown, X, ImageIcon, ImagePlus } from 'lucide-react';
 import { collection, doc } from 'firebase/firestore';
 import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser } from '@/firebase';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import Image from 'next/image';
 
 export default function AdminEditProperty() {
   const router = useRouter();
@@ -38,6 +39,7 @@ export default function AdminEditProperty() {
   
   const floorPlanInputRef = useRef<HTMLInputElement>(null);
   const otherDocsInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isUserLoading && !user) router.push('/');
@@ -104,6 +106,20 @@ export default function AdminEditProperty() {
         otherDocsFiles: [...formData.otherDocsFiles, newFile]
       });
     }
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !formData) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setFormData({
+        ...formData,
+        thumbnail: reader.result as string
+      });
+    };
+    reader.readAsDataURL(file);
   };
 
   const removeFile = (index: number, type: 'floorPlan' | 'other') => {
@@ -176,16 +192,55 @@ export default function AdminEditProperty() {
                 <Label>Stadsdel</Label>
                 <Input value={formData.district} onChange={e => setFormData({...formData, district: e.target.value})} />
               </div>
-              <div className="space-y-2 pt-2 border-t">
+              
+              <div className="space-y-3 pt-4 border-t">
                 <Label className="flex items-center gap-2">
-                  <ImageIcon className="h-4 w-4" /> Bildsökväg / URL
+                  <ImageIcon className="h-4 w-4" /> Fastighetsbild
                 </Label>
-                <Input 
-                  placeholder="/properties/id.jpg eller https://..." 
-                  value={formData.thumbnail} 
-                  onChange={e => setFormData({...formData, thumbnail: e.target.value})} 
-                />
-                <p className="text-[10px] text-muted-foreground">Standard: /properties/[id].jpg</p>
+                <div className="flex flex-col gap-4">
+                  {formData.thumbnail && (
+                    <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-muted border">
+                      <Image 
+                        src={formData.thumbnail} 
+                        alt="Preview" 
+                        fill 
+                        className="object-cover"
+                        onError={(e) => {
+                          // Om länken är trasig eller en sökväg som inte finns, visa placeholder
+                          (e.target as any).src = `https://picsum.photos/seed/${id}/600/400`;
+                        }}
+                      />
+                      <Button 
+                        variant="destructive" 
+                        size="icon" 
+                        className="absolute top-2 right-2 h-8 w-8"
+                        onClick={() => setFormData({...formData, thumbnail: ''})}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
+                  <div className="flex gap-2">
+                    <Input 
+                      placeholder="Bild-URL (t.ex. https://...)" 
+                      value={formData.thumbnail.startsWith('data:') ? 'Uppladdad bild' : formData.thumbnail} 
+                      onChange={e => setFormData({...formData, thumbnail: e.target.value})} 
+                      readOnly={formData.thumbnail.startsWith('data:')}
+                    />
+                    <input 
+                      type="file" 
+                      hidden 
+                      ref={imageInputRef} 
+                      onChange={handleImageUpload}
+                      accept="image/*"
+                    />
+                    <Button variant="outline" className="gap-2 shrink-0" onClick={() => imageInputRef.current?.click()}>
+                      <ImagePlus className="h-4 w-4" />
+                      Ladda upp
+                    </Button>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">Standard sökas i: /properties/[id].jpg om inget anges.</p>
+                </div>
               </div>
             </CardContent>
           </Card>

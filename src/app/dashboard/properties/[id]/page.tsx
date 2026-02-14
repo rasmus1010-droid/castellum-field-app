@@ -31,9 +31,8 @@ export default function PropertyDetailPage() {
 
   const propertyImage = useMemo(() => {
     if (!property) return null;
-    // Prioritera manuell URL om den börjar med http, annars kolla lokal /properties/ mappen
-    if (property.thumbnail && property.thumbnail.startsWith('http')) return property.thumbnail;
-    return property.thumbnail || `/properties/${property.id}.jpg`;
+    const hasManualThumbnail = property.thumbnail && (property.thumbnail.startsWith('http') || property.thumbnail.startsWith('data:'));
+    return hasManualThumbnail ? property.thumbnail : `/properties/${property.id}.jpg`;
   }, [property]);
 
   if (isPropertyLoading) {

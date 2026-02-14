@@ -79,9 +79,8 @@ export default function MyPropertiesPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {assignedProps.sort((a, b) => a.name.localeCompare(b.name)).map((prop) => {
-            const imageUrl = prop.thumbnail && prop.thumbnail.startsWith('http') 
-              ? prop.thumbnail 
-              : (prop.thumbnail || `/properties/${prop.id}.jpg`);
+            const hasManualThumbnail = prop.thumbnail && (prop.thumbnail.startsWith('http') || prop.thumbnail.startsWith('data:'));
+            const imageUrl = hasManualThumbnail ? prop.thumbnail : `/properties/${prop.id}.jpg`;
 
             return (
               <Link key={prop.id} href={`/dashboard/properties/${prop.id}`}>
