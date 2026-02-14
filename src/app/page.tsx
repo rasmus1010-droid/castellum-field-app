@@ -1,16 +1,16 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth, useFirestore } from '@/firebase';
+import { useAuth, useFirestore, useUser } from '@/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, setPersistence, browserLocalPersistence } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 
@@ -21,7 +21,29 @@ export default function LandingPage() {
   const router = useRouter();
   const auth = useAuth();
   const db = useFirestore();
+  const { user, isUserLoading } = useUser();
   const { toast } = useToast();
+
+  // Om vi redan är inloggade, försök skicka vidare direkt
+  useEffect(() => {
+    if (!isUserLoading && user) {
+      console.log("Redan inloggad med UID:", user.uid);
+      // Vi behöver veta rollen för att veta var vi ska skicka användaren
+      const checkRole = async () => {
+        if (!db) return;
+        const docRef = doc(db, 'users', user.uid);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+          const role = docSnap.data().role;
+          router.push(role === 'Admin' ? '/admin' : '/dashboard');
+        } else {
+          // Om profil saknas, skicka till dashboard som fallback
+          router.push('/dashboard');
+        }
+      };
+      checkRole();
+    }
+  }, [user, isUserLoading, db, router]);
 
   const handleLogin = async (e?: React.FormEvent, overrideEmail?: string) => {
     if (e) e.preventDefault();
@@ -31,34 +53,37 @@ export default function LandingPage() {
     if (!finalEmail || !finalPassword) return;
     
     setIsLoading(true);
+    console.log("Försöker logga in:", finalEmail);
     
     try {
       if (!db) throw new Error("Databasen är inte tillgänglig.");
 
-      // Steg 1: Tvinga persistent session så UID förblir stabilt över flikar/omladdningar
+      // Säkerställ persistent session
       await setPersistence(auth, browserLocalPersistence);
 
       let userCredential;
       try {
-        // Försök logga in befintlig användare
+        // 1. Försök logga in
         userCredential = await signInWithEmailAndPassword(auth, finalEmail, finalPassword);
-      } catch (authError: any) {
-        // Om användaren inte finns, skapa kontot automatiskt (för demo-smidighet)
-        if (authError.code === 'auth/user-not-found' || authError.code === 'auth/invalid-credential') {
+        console.log("Inloggning lyckades. UID:", userCredential.user.uid);
+      } catch (signInError: any) {
+        // 2. Om användaren inte finns, skapa kontot (smidigt för demo)
+        if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential') {
+          console.log("Användare hittades inte, skapar nytt konto...");
           userCredential = await createUserWithEmailAndPassword(auth, finalEmail, finalPassword);
+          console.log("Nytt konto skapat. UID:", userCredential.user.uid);
         } else {
-          throw authError;
+          throw signInError;
         }
       }
 
       const uid = userCredential.user.uid;
-      console.log("Inloggad UID:", uid); // Logga för att bekräfta stabilitet
 
       // Bestäm roll baserat på e-post
       const isAdmin = finalEmail === 'admin@castellum.se' || finalEmail.includes('rasmus.persson');
       const role = isAdmin ? 'Admin' : 'User';
 
-      // Uppdatera profil i Firestore utan att skriva över befintliga fält (som assignedProperties)
+      // Spara/uppdatera profilen i Firestore
       await setDoc(doc(db, 'users', uid), {
         email: finalEmail,
         role: role,
@@ -68,20 +93,32 @@ export default function LandingPage() {
         updatedAt: new Date().toISOString()
       }, { merge: true });
 
-      // Skicka användaren till rätt dashboard
+      toast({
+        title: "Inloggad",
+        description: `Välkommen ${finalEmail}! UID: ${uid.substring(0, 5)}...`,
+      });
+
       router.push(role === 'Admin' ? '/admin' : '/dashboard');
       
     } catch (error: any) {
       console.error("Inloggningsfel:", error);
       toast({
         title: "Inloggning misslyckades",
-        description: error.message || "Kontrollera dina uppgifter och försök igen.",
+        description: error.message || "Kontrollera dina uppgifter.",
         variant: "destructive"
       });
     } finally {
       setIsLoading(false);
     }
   };
+
+  if (isUserLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -167,7 +204,7 @@ export default function LandingPage() {
 
       <footer className="py-8 border-t bg-white mt-auto">
         <div className="container mx-auto px-4 text-sm text-muted-foreground text-center">
-          <p>© 2024 Castellum Fastigheter AB. Driftkartan v1.0.4</p>
+          <p>© 2024 Castellum Fastigheter AB. Driftkartan v1.0.5</p>
         </div>
       </footer>
     </div>

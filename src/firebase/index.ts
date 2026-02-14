@@ -20,6 +20,7 @@ export function getSdks(firebaseApp: FirebaseApp) {
     firebaseApp,
     auth: getAuth(firebaseApp),
     firestore: getFirestore(firebaseApp),
+    // Vi använder standard-hinken från config
     storage: getStorage(firebaseApp)
   };
 }

@@ -2,8 +2,8 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Tillfälligt helt öppet för att garantera att alla funktioner fungerar under test
     match /{document=**} {
+      // Helt öppet för att eliminera behörighetsfel
       allow read, write: if true;
     }
   }
