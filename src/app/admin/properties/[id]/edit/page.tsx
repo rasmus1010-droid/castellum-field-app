@@ -103,7 +103,6 @@ export default function AdminEditProperty() {
     const file = e.target.files?.[0];
     if (!file || !formData || !storage || !id) return;
 
-    // Kontrollera begränsningar
     if (type === 'floorPlan' && formData.floorPlanFiles.length >= 10) {
       toast({ title: "Gräns nådd", description: "Max 10 planritningar tillåtna.", variant: "destructive" });
       return;
@@ -113,7 +112,6 @@ export default function AdminEditProperty() {
       return;
     }
 
-    // Kontrollera filstorlek (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
       toast({ title: "För stor fil", description: "Filen får max vara 5MB stor.", variant: "destructive" });
       return;
@@ -121,7 +119,6 @@ export default function AdminEditProperty() {
 
     setIsProcessingFile(true);
     try {
-      // Ladda upp till Firebase Storage
       const fileRef = ref(storage, `properties/${id}/${type}/${Date.now()}_${file.name}`);
       const snapshot = await uploadBytes(fileRef, file);
       const downloadURL = await getDownloadURL(snapshot.ref);
@@ -175,7 +172,6 @@ export default function AdminEditProperty() {
         const ctx = canvas.getContext('2d');
         ctx?.drawImage(img, 0, 0, width, height);
 
-        // Komprimera till JPEG med 0.7 kvalitet (brukar bli ~50-100KB)
         const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
         
         setFormData({
@@ -256,7 +252,7 @@ export default function AdminEditProperty() {
               
               <div className="space-y-3 pt-4 border-t">
                 <Label className="flex items-center gap-2">
-                  <ImageIcon className="h-4 w-4" /> Fastighetsbild (Max 5MB före optimering)
+                  <ImageIcon className="h-4 w-4" /> Fastighetsbild (Optimeras automatiskt)
                 </Label>
                 <div className="flex flex-col gap-4">
                   {formData.thumbnail && (
@@ -315,10 +311,10 @@ export default function AdminEditProperty() {
                           <span className="truncate">{file.name}</span>
                         </div>
                         <div className="flex items-center gap-1">
-                          <Button variant="ghost" size="icon" className="h-6 w-6" asChild>
+                          <Button variant="ghost" size="icon" className="h-6 w-6" asChild title="Ladda ner">
                             <a href={file.url} target="_blank" rel="noopener noreferrer"><Download className="h-3 w-3" /></a>
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'floorPlan')}>
+                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'floorPlan')} title="Ta bort">
                             <X className="h-3 w-3" />
                           </Button>
                         </div>
@@ -344,10 +340,10 @@ export default function AdminEditProperty() {
                         <span className="truncate font-bold">{file.name}</span>
                       </div>
                       <div className="flex items-center gap-1">
-                        <Button variant="ghost" size="icon" className="h-6 w-6" asChild>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" asChild title="Ladda ner">
                           <a href={file.url} target="_blank" rel="noopener noreferrer"><Download className="h-3 w-3" /></a>
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'other')}>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'other')} title="Ta bort">
                           <X className="h-3 w-3" />
                         </Button>
                       </div>
@@ -389,9 +385,9 @@ export default function AdminEditProperty() {
                     <PopoverContent className="w-[400px] p-0" align="start">
                       <div className="flex items-center border-b px-3">
                         <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
-                        <Input
+                        <input
                           placeholder="Sök namn..."
-                          className="border-0 focus-visible:ring-0"
+                          className="flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
                           value={searchTerms[role.key] || ''}
                           onChange={(e) => setSearchTerms({ ...searchTerms, [role.key]: e.target.value })}
                         />

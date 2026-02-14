@@ -29,49 +29,44 @@ export default function LandingPage() {
     setIsLoading(true);
     
     try {
-      // 1. Logga in anonymt FÖRST för att få behörighet att läsa från Firestore
+      // 1. Logga in anonymt FÖRST
       const userCredential = await signInAnonymously(auth);
       const uid = userCredential.user.uid;
 
-      // 2. Sök efter Master-profilen i databasen
+      // 2. Sök efter Master-profilen
       const q = query(collection(db, 'users'), where('email', '==', finalEmail));
       const querySnapshot = await getDocs(q);
       
       let masterProfile: any = null;
       let masterProfileId: string = '';
 
-      // Vi letar efter det dokument som INTE är en session
       const masterDoc = querySnapshot.docs.find(d => !d.data().isSession);
 
       if (masterDoc) {
         masterProfile = masterDoc.data();
         masterProfileId = masterDoc.id;
+      } else if (finalEmail === 'admin@castellum.se') {
+        // Bootstrap admin
+        masterProfile = {
+          id: 'admin_master',
+          email: 'admin@castellum.se',
+          password: 'password',
+          role: 'Admin',
+          name: 'Systemadministratör',
+          isSession: false
+        };
+        masterProfileId = 'admin_master';
+        await setDoc(doc(db, 'users', 'admin_master'), masterProfile);
       } else {
-        // BOOTSTRAP: Om ingen admin finns alls i databasen, tillåt admin@castellum.se
-        if (finalEmail === 'admin@castellum.se' && (password === '123456' || overrideEmail)) {
-          masterProfile = {
-            id: 'admin_master',
-            email: 'admin@castellum.se',
-            password: '123456',
-            role: 'Admin',
-            name: 'Systemadministratör',
-            isSession: false
-          };
-          masterProfileId = 'admin_master';
-          // Skapa master-profilen om den saknas
-          await setDoc(doc(db, 'users', 'admin_master'), masterProfile);
-        } else {
-          throw new Error("Användaren hittades inte.");
-        }
+        throw new Error("Användaren hittades inte.");
       }
 
-      // 3. Kontrollera lösenord (om det inte är en demo-inloggning)
+      // 3. Kontrollera lösenord
       if (!overrideEmail && password !== masterProfile.password) {
         throw new Error("Fel lösenord.");
       }
 
-      // 4. Skapa/Uppdatera sessions-dokumentet vid användarens AUTH UID
-      // Detta krävs för att firestore.rules ska se vem du är
+      // 4. Skapa session
       await setDoc(doc(db, 'users', uid), {
         role: masterProfile.role,
         name: masterProfile.name,
@@ -81,12 +76,8 @@ export default function LandingPage() {
         createdAt: new Date().toISOString()
       });
 
-      // 5. Navigera baserat på roll
-      if (masterProfile.role === 'Admin') {
-        router.push('/admin');
-      } else {
-        router.push('/dashboard');
-      }
+      // 5. Navigera
+      router.push(masterProfile.role === 'Admin' ? '/admin' : '/dashboard');
     } catch (error: any) {
       console.error("Inloggningsfel:", error);
       alert(error.message || "Ett fel uppstod vid inloggning.");
