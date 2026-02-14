@@ -103,9 +103,14 @@ export default function PropertyDetailPage() {
                 </div>
               </div>
 
-              <div className="space-y-2 pt-2">
+              <div className="space-y-3 pt-2">
                 <div className="text-[10px] font-bold text-muted-foreground uppercase">Hitta hit</div>
-                <Button variant="outline" size="sm" className="w-full gap-2 text-xs border-accent/20 hover:bg-accent/5" asChild>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="w-full gap-2 text-xs border-accent/20 hover:border-accent hover:text-accent hover:bg-accent/5 transition-all duration-200" 
+                  asChild
+                >
                   <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer">
                     <MapPin className="h-3 w-3 text-accent" />
                     Visa på Google Maps
