@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from 'next/link';
@@ -69,7 +68,7 @@ export function Navbar({ role = 'User' }: { role?: string }) {
                 priority
               />
             </div>
-            <span className="font-headline font-bold text-lg text-[#12332e] tracking-tight hidden sm:block uppercase">DRIFTKARTAN</span>
+            <span className="font-headline font-bold text-lg text-[#12332e] tracking-tight hidden sm:block uppercase">CASTELLUM FIELD</span>
           </Link>
           
           <div className="hidden lg:flex items-center gap-1">

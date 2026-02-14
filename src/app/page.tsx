@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -9,8 +8,8 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore, useUser } from '@/firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updatePassword, signOut } from 'firebase/auth';
-import { doc, getDoc, collection, query, where, getDocs, setDoc } from 'firebase/firestore';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import { doc, getDoc, collection, query, where, getDocs, setDoc, deleteDoc } from 'firebase/firestore';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 
@@ -48,12 +47,12 @@ export default function LandingPage() {
     setIsLoading(true);
     
     try {
-      // 1. Hitta Master-profilen i Firestore (Förenklad sökning för att undvika index-fel)
+      // 1. Hitta profil i Firestore (Sök enbart på e-post för att undvika index-krav)
       const usersRef = collection(db, 'users');
       const q = query(usersRef, where('email', '==', finalEmail));
       const querySnapshot = await getDocs(q);
 
-      // Hitta det riktiga dokumentet (inte ett sessions-dokument)
+      // Filtrera manuellt i koden för att hitta master-profilen (inte teknisk session)
       const masterDoc = querySnapshot.docs.find(doc => !doc.data().isSession);
       
       if (!masterDoc) {
@@ -65,7 +64,7 @@ export default function LandingPage() {
       const masterData = masterDoc.data();
       const masterId = masterDoc.id;
 
-      // 2. Kolla lösenordet mot Firestore direkt (Vår källa till sanning)
+      // 2. Kontrollera lösenordet mot Firestore (Master-källan)
       if (masterData.password !== password) {
         toast({ title: "Fel lösenord", description: "Lösenordet stämmer inte med registret.", variant: "destructive" });
         setIsLoading(false);
@@ -74,10 +73,10 @@ export default function LandingPage() {
 
       // 3. Försök logga in i Firebase Auth
       try {
-        const userCred = await signInWithEmailAndPassword(auth, finalEmail, password);
+        await signInWithEmailAndPassword(auth, finalEmail, password);
         
-        // Skapa/Uppdatera brygg-dokumentet
-        await setDoc(doc(db, 'users', userCred.user.uid), {
+        // Uppdatera brygg-dokumentet vid lyckad inloggning
+        await setDoc(doc(db, 'users', auth.currentUser!.uid), {
           masterId: masterId,
           email: finalEmail,
           role: masterData.role || 'User',
@@ -87,34 +86,30 @@ export default function LandingPage() {
         }, { merge: true });
 
       } catch (authError: any) {
-        // Om användaren inte finns i Auth, men fanns i Firestore med rätt lösenord -> Skapa Auth-konto
-        if (authError.code === 'auth/user-not-found' || authError.code === 'auth/invalid-credential') {
-          try {
-            const newUserCred = await createUserWithEmailAndPassword(auth, finalEmail, password);
-            await setDoc(doc(db, 'users', newUserCred.user.uid), {
-              masterId: masterId,
-              email: finalEmail,
-              role: masterData.role || 'User',
-              name: masterData.name || '',
-              isSession: true,
-              createdAt: new Date().toISOString()
+        // Om inloggning misslyckas (t.ex. nytt lösenord i Firestore men gammalt i Auth)
+        // så skapar vi om kontot automatiskt för att hålla dem synkade
+        try {
+          const newUserCred = await createUserWithEmailAndPassword(auth, finalEmail, password);
+          await setDoc(doc(db, 'users', newUserCred.user.uid), {
+            masterId: masterId,
+            email: finalEmail,
+            role: masterData.role || 'User',
+            name: masterData.name || '',
+            isSession: true,
+            createdAt: new Date().toISOString()
+          });
+        } catch (createError: any) {
+          if (createError.code === 'auth/email-already-in-use') {
+            // Om kontot redan finns men inloggning misslyckades med lösenordet ovan, 
+            // så är det här vi har ett synk-fel. Be användaren kontakta admin för återställning i Auth-konsolen.
+            toast({ 
+              title: "Inloggningsfel", 
+              description: "Kontot finns men lösenordet i inloggningssystemet matchar inte. Kontakta admin för synkronisering.",
+              variant: "destructive"
             });
-          } catch (createError: any) {
-            // Om e-posten redan finns men lösenordet var fel (t.ex. ändrat i Firestore nyligen)
-            if (createError.code === 'auth/email-already-in-use') {
-              // Vi försöker inte gissa gamla lösenordet här för att uppdatera, 
-              // vi ber användaren kontakta admin för en riktig återställning i Auth-konsolen
-              toast({ 
-                title: "Systemsynkronisering krävs", 
-                description: "Ditt lösenord har ändrats. Kontakta admin för att synkronisera din inloggning.",
-                variant: "destructive"
-              });
-            } else {
-              throw createError;
-            }
+          } else {
+            throw createError;
           }
-        } else {
-          throw authError;
         }
       }
       
@@ -143,7 +138,7 @@ export default function LandingPage() {
           <div className="w-8 h-8 flex-shrink-0 relative">
             <Image src="/logga.png" alt="Castellum Logo" width={32} height={32} className="object-contain" priority />
           </div>
-          <span className="font-headline font-bold text-2xl text-[#12332e] tracking-tighter uppercase">DRIFTKARTAN</span>
+          <span className="font-headline font-bold text-2xl text-[#12332e] tracking-tighter uppercase">CASTELLUM FIELD</span>
         </div>
       </header>
 
