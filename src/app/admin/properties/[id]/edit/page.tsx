@@ -10,21 +10,24 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { ArrowLeft, Save, FileText, Upload, Loader2, Search, Check, ChevronsUpDown, X, ImageIcon, ImagePlus } from 'lucide-react';
+import { ArrowLeft, Save, FileText, Upload, Loader2, Search, Check, ChevronsUpDown, X, ImageIcon, ImagePlus, AlertCircle } from 'lucide-react';
 import { collection, doc } from 'firebase/firestore';
 import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser } from '@/firebase';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AdminEditProperty() {
   const router = useRouter();
   const { id } = useParams();
   const db = useFirestore();
   const { user, isUserLoading } = useUser();
+  const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const [isProcessingFile, setIsProcessingFile] = useState(false);
 
   const propertyRef = useMemoFirebase(() => (db && id) ? doc(db, 'properties', id as string) : null, [db, id]);
   const { data: property, isLoading: isPropertyLoading } = useDoc(propertyRef);
@@ -84,6 +87,11 @@ export default function AdminEditProperty() {
       updatedAt: new Date().toISOString()
     });
 
+    toast({
+      title: "Fastighet sparad",
+      description: "Ändringarna har uppdaterats i databasen.",
+    });
+
     setTimeout(() => {
       router.push('/admin/properties');
     }, 500);
@@ -93,22 +101,45 @@ export default function AdminEditProperty() {
     const file = e.target.files?.[0];
     if (!file || !formData) return;
 
-    const newFile = {
-      name: file.name,
-      url: '#'
-    };
-
-    if (type === 'floorPlan') {
-      setFormData({
-        ...formData,
-        floorPlanFiles: [...formData.floorPlanFiles, newFile]
-      });
-    } else {
-      setFormData({
-        ...formData,
-        otherDocsFiles: [...formData.otherDocsFiles, newFile]
-      });
+    // Kontrollera begränsningar
+    if (type === 'floorPlan' && formData.floorPlanFiles.length >= 10) {
+      toast({ title: "Gräns nådd", description: "Max 10 planritningar tillåtna.", variant: "destructive" });
+      return;
     }
+    if (type === 'other' && formData.otherDocsFiles.length >= 1) {
+      toast({ title: "Gräns nådd", description: "Max 1 jourinstruktion tillåten.", variant: "destructive" });
+      return;
+    }
+
+    // Kontrollera filstorlek (max 300KB för att rymmas i Firestore)
+    if (file.size > 300 * 1024) {
+      toast({ title: "För stor fil", description: "Filen får max vara 300KB stor.", variant: "destructive" });
+      return;
+    }
+
+    setIsProcessingFile(true);
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64 = event.target?.result as string;
+      const newFile = {
+        name: file.name,
+        url: base64
+      };
+
+      if (type === 'floorPlan') {
+        setFormData({
+          ...formData,
+          floorPlanFiles: [...formData.floorPlanFiles, newFile]
+        });
+      } else {
+        setFormData({
+          ...formData,
+          otherDocsFiles: [newFile] // Ersätter om det redan fanns en
+        });
+      }
+      setIsProcessingFile(false);
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -124,7 +155,6 @@ export default function AdminEditProperty() {
         let width = img.width;
         let height = img.height;
 
-        // Skala ner bilden om den är bredare än 800px
         const MAX_WIDTH = 800;
         if (width > MAX_WIDTH) {
           height *= MAX_WIDTH / width;
@@ -136,7 +166,6 @@ export default function AdminEditProperty() {
         const ctx = canvas.getContext('2d');
         ctx?.drawImage(img, 0, 0, width, height);
 
-        // Komprimera till JPEG 0.7 kvalitet (brukar bli < 100KB)
         const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
         
         setFormData({
@@ -157,9 +186,7 @@ export default function AdminEditProperty() {
       updated.splice(index, 1);
       setFormData({ ...formData, floorPlanFiles: updated });
     } else {
-      const updated = [...formData.otherDocsFiles];
-      updated.splice(index, 1);
-      setFormData({ ...formData, otherDocsFiles: updated });
+      setFormData({ ...formData, otherDocsFiles: [] });
     }
   };
 
@@ -184,7 +211,7 @@ export default function AdminEditProperty() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => router.back()}>Avbryt</Button>
-          <Button onClick={handleSave} className="bg-accent hover:bg-accent/90" disabled={isSaving || isProcessingImage}>
+          <Button onClick={handleSave} className="bg-accent hover:bg-accent/90" disabled={isSaving || isProcessingImage || isProcessingFile}>
             {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
             Spara Ändringar
           </Button>
@@ -216,14 +243,10 @@ export default function AdminEditProperty() {
                   <Input value={formData.businessArea} onChange={e => setFormData({...formData, businessArea: e.target.value})} />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label>Stadsdel</Label>
-                <Input value={formData.district} onChange={e => setFormData({...formData, district: e.target.value})} />
-              </div>
               
               <div className="space-y-3 pt-4 border-t">
                 <Label className="flex items-center gap-2">
-                  <ImageIcon className="h-4 w-4" /> Fastighetsbild
+                  <ImageIcon className="h-4 w-4" /> Fastighetsbild (Max 1MB före komprimering)
                 </Label>
                 <div className="flex flex-col gap-4">
                   {formData.thumbnail && (
@@ -234,9 +257,6 @@ export default function AdminEditProperty() {
                         fill 
                         className="object-cover"
                         unoptimized={formData.thumbnail.startsWith('data:')}
-                        onError={(e) => {
-                          (e.target as any).src = `https://picsum.photos/seed/${id}/600/400`;
-                        }}
                       />
                       <Button 
                         variant="destructive" 
@@ -248,26 +268,11 @@ export default function AdminEditProperty() {
                       </Button>
                     </div>
                   )}
-                  <div className="flex gap-2">
-                    <Input 
-                      placeholder="Bild-URL (t.ex. https://...)" 
-                      value={formData.thumbnail.startsWith('data:') ? 'Optimerad uppladdad bild' : formData.thumbnail} 
-                      onChange={e => setFormData({...formData, thumbnail: e.target.value})} 
-                      readOnly={formData.thumbnail.startsWith('data:')}
-                    />
-                    <input 
-                      type="file" 
-                      hidden 
-                      ref={imageInputRef} 
-                      onChange={handleImageUpload}
-                      accept="image/*"
-                    />
-                    <Button variant="outline" className="gap-2 shrink-0" onClick={() => imageInputRef.current?.click()} disabled={isProcessingImage}>
-                      {isProcessingImage ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
-                      Ladda upp
-                    </Button>
-                  </div>
-                  <p className="text-[10px] text-muted-foreground italic">Bilder skalas ner automatiskt för att rymmas i databasen och laddas snabbt.</p>
+                  <Button variant="outline" className="gap-2 w-full" onClick={() => imageInputRef.current?.click()} disabled={isProcessingImage}>
+                    {isProcessingImage ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+                    {formData.thumbnail ? 'Byt bild' : 'Ladda upp bild'}
+                  </Button>
+                  <input type="file" hidden ref={imageInputRef} onChange={handleImageUpload} accept="image/*" />
                 </div>
               </div>
             </CardContent>
@@ -276,30 +281,27 @@ export default function AdminEditProperty() {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Dokumentation & Ritningar</CardTitle>
-              <CardDescription>Hantera filer för fastigheten.</CardDescription>
+              <CardDescription>Max 300KB per fil för snabb laddning.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 gap-8">
                 <div className="space-y-3">
-                  <Label className="font-bold text-primary">Planritningar</Label>
+                  <div className="flex items-center justify-between">
+                    <Label className="font-bold text-primary">Planritningar ({formData.floorPlanFiles.length}/10)</Label>
+                  </div>
                   <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-3">
                     <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
-                    <input 
-                      type="file" 
-                      hidden 
-                      ref={floorPlanInputRef} 
-                      onChange={(e) => handleFileUpload(e, 'floorPlan')}
-                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                    />
-                    <Button size="sm" variant="outline" className="gap-2" onClick={() => floorPlanInputRef.current?.click()}>
-                      <Upload className="h-4 w-4" /> Välj filer
+                    <input type="file" hidden ref={floorPlanInputRef} onChange={(e) => handleFileUpload(e, 'floorPlan')} accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
+                    <Button size="sm" variant="outline" className="gap-2" onClick={() => floorPlanInputRef.current?.click()} disabled={formData.floorPlanFiles.length >= 10 || isProcessingFile}>
+                      {isProcessingFile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                      Ladda upp ritning
                     </Button>
                   </div>
                   <div className="space-y-2">
                     {formData.floorPlanFiles.map((file: any, i: number) => (
                       <div key={i} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm">
                         <div className="flex items-center gap-2 truncate">
-                          <FileText className="h-4 w-4 shrink-0" />
+                          <FileText className="h-4 w-4 shrink-0 text-accent" />
                           <span className="truncate">{file.name}</span>
                         </div>
                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'floorPlan')}>
@@ -311,33 +313,26 @@ export default function AdminEditProperty() {
                 </div>
 
                 <div className="space-y-3">
-                  <Label className="font-bold text-primary">Jourinstruktioner</Label>
+                  <Label className="font-bold text-primary">Jourinstruktion (Max 1)</Label>
                   <div className="p-4 border-2 border-dashed rounded-lg text-center space-y-3">
                     <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
-                    <input 
-                      type="file" 
-                      hidden 
-                      ref={otherDocsInputRef} 
-                      onChange={(e) => handleFileUpload(e, 'other')}
-                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                    />
-                    <Button size="sm" variant="outline" className="gap-2" onClick={() => otherDocsInputRef.current?.click()}>
-                      <Upload className="h-4 w-4" /> Välj filer
+                    <input type="file" hidden ref={otherDocsInputRef} onChange={(e) => handleFileUpload(e, 'other')} accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
+                    <Button size="sm" variant="outline" className="gap-2" onClick={() => otherDocsInputRef.current?.click()} disabled={isProcessingFile}>
+                      {isProcessingFile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                      {formData.otherDocsFiles.length > 0 ? 'Ersätt jourinstruktion' : 'Ladda upp jourinstruktion'}
                     </Button>
                   </div>
-                  <div className="space-y-2">
-                    {formData.otherDocsFiles.map((file: any, i: number) => (
-                      <div key={i} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm">
-                        <div className="flex items-center gap-2 truncate">
-                          <FileText className="h-4 w-4 shrink-0" />
-                          <span className="truncate">{file.name}</span>
-                        </div>
-                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'other')}>
-                          <X className="h-3 w-3" />
-                        </Button>
+                  {formData.otherDocsFiles.map((file: any, i: number) => (
+                    <div key={i} className="flex items-center justify-between p-2 bg-muted rounded-md text-sm border-l-4 border-l-destructive">
+                      <div className="flex items-center gap-2 truncate">
+                        <FileText className="h-4 w-4 shrink-0 text-destructive" />
+                        <span className="truncate font-bold">{file.name}</span>
                       </div>
-                    ))}
-                  </div>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'other')}>
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  ))}
                 </div>
               </div>
             </CardContent>
@@ -446,7 +441,7 @@ export default function AdminEditProperty() {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Övrigt / Kommentarer</CardTitle>
-              <CardDescription>Korta kommentarer om fastigheten som visas under fliken "Övrigt".</CardDescription>
+              <CardDescription>Synligt för alla användare under fliken "Övrigt".</CardDescription>
             </CardHeader>
             <CardContent>
               <Textarea 

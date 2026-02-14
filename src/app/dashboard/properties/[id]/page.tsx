@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { ArrowLeft, MapPin, Info, FileText, Phone, User, ExternalLink, Loader2, Search, Mail } from 'lucide-react';
+import { ArrowLeft, MapPin, Info, FileText, Phone, User, ExternalLink, Loader2, Search, Mail, Download } from 'lucide-react';
 import { useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { doc, collection } from 'firebase/firestore';
 import Image from 'next/image';
@@ -49,8 +49,10 @@ export default function PropertyDetailPage() {
   };
 
   const filteredColleagues = allUsers?.filter(u => 
-    u.name?.toLowerCase().includes(colleagueSearch.toLowerCase()) ||
-    u.businessArea?.toLowerCase().includes(colleagueSearch.toLowerCase())
+    !u.isSession && (
+      u.name?.toLowerCase().includes(colleagueSearch.toLowerCase()) ||
+      u.businessArea?.toLowerCase().includes(colleagueSearch.toLowerCase())
+    )
   ) || [];
 
   return (
@@ -77,6 +79,7 @@ export default function PropertyDetailPage() {
                   alt={property.name} 
                   fill 
                   className="object-cover"
+                  unoptimized={propertyImage.startsWith('data:')}
                   onError={(e) => {
                     (e.target as any).src = `https://picsum.photos/seed/${property.id}/600/400`;
                   }}
@@ -139,9 +142,10 @@ export default function PropertyDetailPage() {
                   {property.floorPlanFiles && property.floorPlanFiles.length > 0 ? (
                     property.floorPlanFiles.map((f: any, i: number) => (
                       <Button key={i} variant="outline" className="w-full justify-start gap-2 h-12 truncate" asChild>
-                        <a href={f.url} target="_blank" rel="noopener noreferrer">
+                        <a href={f.url} download={f.name}>
                           <FileText className="h-4 w-4 text-accent" />
                           {f.name}
+                          <Download className="h-3 w-3 ml-auto opacity-50" />
                         </a>
                       </Button>
                     ))
@@ -256,10 +260,11 @@ export default function PropertyDetailPage() {
                 <CardContent className="space-y-2">
                   {property.otherDocsFiles && property.otherDocsFiles.length > 0 ? (
                     property.otherDocsFiles.map((f: any, i: number) => (
-                      <Button key={i} variant="outline" className="w-full justify-start gap-2 h-12 truncate" asChild>
-                        <a href={f.url} target="_blank" rel="noopener noreferrer">
+                      <Button key={i} variant="outline" className="w-full justify-start gap-2 h-12 truncate border-destructive/20 hover:bg-destructive/5" asChild>
+                        <a href={f.url} download={f.name}>
                           <FileText className="h-4 w-4 text-destructive" />
                           {f.name}
+                          <Download className="h-3 w-3 ml-auto opacity-50" />
                         </a>
                       </Button>
                     ))
@@ -279,9 +284,9 @@ export default function PropertyDetailPage() {
                   <CardDescription>Korta kommentarer och övrig information om fastigheten.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="p-6 bg-muted rounded-xl min-h-[100px] text-muted-foreground">
+                  <div className="p-6 bg-muted rounded-xl min-h-[100px] text-muted-foreground border-l-4 border-l-primary">
                     {property.notes ? (
-                      <p className="whitespace-pre-wrap">{property.notes}</p>
+                      <p className="whitespace-pre-wrap text-primary/80 leading-relaxed">{property.notes}</p>
                     ) : (
                       <p className="italic">Ingen övrig information angiven för denna fastighet.</p>
                     )}
@@ -305,8 +310,7 @@ export default function PropertyDetailPage() {
                 <a 
                   key={i} 
                   href={f.url} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
+                  download={f.name}
                   className="flex items-center gap-3 p-4 border rounded-xl hover:bg-muted transition-colors group"
                 >
                   <div className="w-10 h-10 rounded-lg bg-primary/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
@@ -316,7 +320,7 @@ export default function PropertyDetailPage() {
                     <div className="text-sm font-bold truncate">{f.name}</div>
                     <div className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Ladda ner</div>
                   </div>
-                  <ExternalLink className="h-4 w-4 text-muted-foreground" />
+                  <Download className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
                 </a>
               ))}
               {(!property.floorPlanFiles?.length && !property.otherDocsFiles?.length) && (
