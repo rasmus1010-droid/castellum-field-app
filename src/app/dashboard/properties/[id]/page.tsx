@@ -205,7 +205,7 @@ export default function PropertyDetailPage() {
                 <CardHeader>
                   <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div>
-                      <CardTitle>Kontaktuppgifter kollegan</CardTitle>
+                      <CardTitle>Dina kollegor</CardTitle>
                       <CardDescription>Sök efter kontaktuppgifter till Castellums medarbetare.</CardDescription>
                     </div>
                     <div className="relative w-full md:w-64">
