@@ -1,10 +1,11 @@
+
 "use client";
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Menu, LogOut, User, Building2, Users, GraduationCap, Phone, Settings, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
@@ -18,11 +19,9 @@ export function Navbar({ role = 'User' }: { role?: string }) {
   const { user } = useUser();
   const db = useFirestore();
 
-  // Hämta sessionen för att se aktuell roll och masterId
   const sessionRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
   const { data: sessionData } = useDoc(sessionRef);
 
-  // Hämta Master-profilen för att få namnet
   const masterId = sessionData?.masterId || (user?.uid && !sessionData?.isSession ? user.uid : null);
   const userProfileRef = useMemoFirebase(() => (db && masterId) ? doc(db, 'users', masterId) : null, [db, masterId]);
   const { data: userProfile } = useDoc(masterId ? userProfileRef : null);
@@ -99,7 +98,10 @@ export function Navbar({ role = 'User' }: { role?: string }) {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right">
-                <div className="flex flex-col gap-4 mt-8">
+                <SheetHeader className="text-left border-b pb-4 mb-4">
+                  <SheetTitle className="text-primary font-headline">Meny</SheetTitle>
+                </SheetHeader>
+                <div className="flex flex-col gap-4">
                   {navItems.map((item) => (
                     <Link
                       key={item.href}
