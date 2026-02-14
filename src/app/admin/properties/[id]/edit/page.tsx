@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { ArrowLeft, Save, FileText, Upload, Loader2, Search, Check, ChevronsUpDown, X, ImageIcon, ImagePlus, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Save, FileText, Upload, Loader2, Search, Check, ChevronsUpDown, X, ImageIcon, ImagePlus, Download } from 'lucide-react';
 import { collection, doc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser, useStorage } from '@/firebase';
@@ -121,6 +121,7 @@ export default function AdminEditProperty() {
 
     setIsProcessingFile(true);
     try {
+      // Ladda upp till Firebase Storage
       const fileRef = ref(storage, `properties/${id}/${type}/${Date.now()}_${file.name}`);
       const snapshot = await uploadBytes(fileRef, file);
       const downloadURL = await getDownloadURL(snapshot.ref);
@@ -174,6 +175,7 @@ export default function AdminEditProperty() {
         const ctx = canvas.getContext('2d');
         ctx?.drawImage(img, 0, 0, width, height);
 
+        // Komprimera till JPEG med 0.7 kvalitet (brukar bli ~50-100KB)
         const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
         
         setFormData({
@@ -254,7 +256,7 @@ export default function AdminEditProperty() {
               
               <div className="space-y-3 pt-4 border-t">
                 <Label className="flex items-center gap-2">
-                  <ImageIcon className="h-4 w-4" /> Fastighetsbild (Max 1MB före komprimering)
+                  <ImageIcon className="h-4 w-4" /> Fastighetsbild (Max 5MB före optimering)
                 </Label>
                 <div className="flex flex-col gap-4">
                   {formData.thumbnail && (
@@ -312,9 +314,14 @@ export default function AdminEditProperty() {
                           <FileText className="h-4 w-4 shrink-0 text-accent" />
                           <span className="truncate">{file.name}</span>
                         </div>
-                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'floorPlan')}>
-                          <X className="h-3 w-3" />
-                        </Button>
+                        <div className="flex items-center gap-1">
+                          <Button variant="ghost" size="icon" className="h-6 w-6" asChild>
+                            <a href={file.url} target="_blank" rel="noopener noreferrer"><Download className="h-3 w-3" /></a>
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'floorPlan')}>
+                            <X className="h-3 w-3" />
+                          </Button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -336,9 +343,14 @@ export default function AdminEditProperty() {
                         <FileText className="h-4 w-4 shrink-0 text-destructive" />
                         <span className="truncate font-bold">{file.name}</span>
                       </div>
-                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'other')}>
-                        <X className="h-3 w-3" />
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        <Button variant="ghost" size="icon" className="h-6 w-6" asChild>
+                          <a href={file.url} target="_blank" rel="noopener noreferrer"><Download className="h-3 w-3" /></a>
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeFile(i, 'other')}>
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
                     </div>
                   ))}
                 </div>

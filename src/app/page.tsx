@@ -3,13 +3,13 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
-import { signInAnonymously, updateProfile } from 'firebase/auth';
+import { signInAnonymously } from 'firebase/auth';
 import { collection, query, where, getDocs, doc, setDoc } from 'firebase/firestore';
 import Image from 'next/image';
 
@@ -29,50 +29,49 @@ export default function LandingPage() {
     setIsLoading(true);
     
     try {
-      // 1. Sök efter Master-profilen i databasen
+      // 1. Logga in anonymt FÖRST för att få behörighet att läsa från Firestore
+      const userCredential = await signInAnonymously(auth);
+      const uid = userCredential.user.uid;
+
+      // 2. Sök efter Master-profilen i databasen
       const q = query(collection(db, 'users'), where('email', '==', finalEmail));
       const querySnapshot = await getDocs(q);
       
       let masterProfile: any = null;
       let masterProfileId: string = '';
 
-      if (!querySnapshot.empty) {
-        masterProfile = querySnapshot.docs[0].data();
-        masterProfileId = querySnapshot.docs[0].id;
+      // Vi letar efter det dokument som INTE är en session
+      const masterDoc = querySnapshot.docs.find(d => !d.data().isSession);
+
+      if (masterDoc) {
+        masterProfile = masterDoc.data();
+        masterProfileId = masterDoc.id;
       } else {
-        // BOOTSTRAP: Om ingen admin finns alls i databasen, tillåt admin@castellum.se med lösenord 123456
+        // BOOTSTRAP: Om ingen admin finns alls i databasen, tillåt admin@castellum.se
         if (finalEmail === 'admin@castellum.se' && (password === '123456' || overrideEmail)) {
           masterProfile = {
             id: 'admin_master',
             email: 'admin@castellum.se',
             password: '123456',
             role: 'Admin',
-            name: 'Systemadministratör'
+            name: 'Systemadministratör',
+            isSession: false
           };
           masterProfileId = 'admin_master';
-          
-          // Skapa master-profilen direkt om den saknas (bootstrap)
+          // Skapa master-profilen om den saknas
           await setDoc(doc(db, 'users', 'admin_master'), masterProfile);
         } else {
-          alert("Användaren hittades inte. Om det är första gången du använder systemet, använd admin@castellum.se / 123456.");
-          setIsLoading(false);
-          return;
+          throw new Error("Användaren hittades inte.");
         }
       }
 
-      // 2. Kontrollera lösenord (om det inte är en demo-inloggning)
+      // 3. Kontrollera lösenord (om det inte är en demo-inloggning)
       if (!overrideEmail && password !== masterProfile.password) {
-        alert("Fel lösenord.");
-        setIsLoading(false);
-        return;
+        throw new Error("Fel lösenord.");
       }
 
-      // 3. Logga in anonymt i Firebase Auth
-      const userCredential = await signInAnonymously(auth);
-      const uid = userCredential.user.uid;
-      
-      // 4. Skapa ett sessions-dokument vid användarens UID
-      // Detta är kritiskt för att säkerhetsreglerna ska se din roll
+      // 4. Skapa/Uppdatera sessions-dokumentet vid användarens AUTH UID
+      // Detta krävs för att firestore.rules ska se vem du är
       await setDoc(doc(db, 'users', uid), {
         role: masterProfile.role,
         name: masterProfile.name,
@@ -82,20 +81,15 @@ export default function LandingPage() {
         createdAt: new Date().toISOString()
       });
 
-      // 5. Spara Master-ID i sessionens displayName för snabb åtkomst
-      await updateProfile(userCredential.user, { 
-        displayName: masterProfileId 
-      });
-
-      // 6. Navigera baserat på roll
+      // 5. Navigera baserat på roll
       if (masterProfile.role === 'Admin') {
         router.push('/admin');
       } else {
         router.push('/dashboard');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Inloggningsfel:", error);
-      alert("Ett fel uppstod vid inloggning. Kontrollera nätverket och försök igen.");
+      alert(error.message || "Ett fel uppstod vid inloggning.");
     } finally {
       setIsLoading(false);
     }
@@ -163,7 +157,7 @@ export default function LandingPage() {
                   />
                 </div>
                 <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading}>
-                  {isLoading ? "Loggar in..." : "Logga in"}
+                  {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Logga in"}
                   {!isLoading && <ArrowRight className="ml-2 h-4 w-4" />}
                 </Button>
               </form>
