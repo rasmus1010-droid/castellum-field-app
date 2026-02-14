@@ -61,11 +61,15 @@ export default function LandingPage() {
       });
 
     } catch (error: any) {
-      console.error("Inloggningsfel:", error.code);
+      // Logga som varning istället för error för att undvika Next.js overlay
+      console.warn("Inloggningsförsök misslyckades:", error.code);
+      
       let message = "Kontrollera dina uppgifter och försök igen.";
       
       if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
-        message = "Felaktig e-post eller lösenord. Kontakta din administratör om du saknar konto.";
+        message = "Felaktig e-post eller lösenord. Kontrollera att användaren är skapad i Firebase Console.";
+      } else if (error.code === 'auth/wrong-password') {
+        message = "Felaktigt lösenord.";
       }
       
       toast({
@@ -111,7 +115,7 @@ export default function LandingPage() {
           <Card className="shadow-xl border-none ring-1 ring-border bg-white">
             <CardHeader className="space-y-1">
               <CardTitle className="text-2xl font-headline font-bold text-[#12332e]">Logga in</CardTitle>
-              <CardDescription>Endast för behörig personal med registrerat konto.</CardDescription>
+              <CardDescription>Endast för behörig personal. Konton skapas av administratör.</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleLogin} className="space-y-4">
@@ -144,7 +148,7 @@ export default function LandingPage() {
               </form>
               <div className="mt-4 text-center">
                 <p className="text-xs text-muted-foreground">
-                  Saknar du inloggning? Kontakta din tekniska förvaltare.
+                  Saknar du inloggning? Kontakta din tekniska förvaltare för att få ett konto upplagt.
                 </p>
               </div>
             </CardContent>

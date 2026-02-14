@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Menu, LogOut, User, Building2, Users, GraduationCap, Phone, Settings, Zap } from 'lucide-react';
+import { Menu, LogOut, User, Building2, Users, GraduationCap, Phone, Settings, Zap, Fingerprint } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -126,12 +126,19 @@ export function Navbar({ role = 'User' }: { role?: string }) {
                 <User className="h-5 w-5 text-primary" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64 p-2 shadow-xl border-primary/10">
+            <DropdownMenuContent align="end" className="w-72 p-2 shadow-xl border-primary/10">
               <DropdownMenuLabel className="flex flex-col p-3 mb-1 bg-muted/30 rounded-md">
                 <span className="font-bold text-primary truncate">{userProfile?.name || sessionData?.name || user?.email || 'Användare'}</span>
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mt-1">{effectiveRole}</span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="my-1" />
+              
+              {/* UID Debug Info - för att bekräfta stabil session */}
+              <div className="px-3 py-2 flex items-center gap-2 text-[10px] text-muted-foreground bg-muted/20 rounded mb-1">
+                <Fingerprint className="h-3 w-3" />
+                <span className="truncate font-mono">UID: {user?.uid}</span>
+              </div>
+
               {effectiveRole === 'Admin' ? (
                 <DropdownMenuItem asChild className="cursor-pointer focus:bg-primary/5 focus:text-primary py-2.5">
                   <Link href="/admin" className="flex items-center gap-2 font-medium">
