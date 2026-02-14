@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
@@ -23,7 +22,7 @@ interface ContactRow {
   isCustom?: boolean;
 }
 
-const INITIAL_SERVICES = ['Hiss', 'Rörmokare', 'Snickare', 'Elektriker', 'Kyla'];
+const INITIAL_SERVICES = ['Hiss', 'Rörmokare', 'Snickare', 'Elektriker'];
 
 export default function NewUEList() {
   const router = useRouter();
@@ -43,7 +42,6 @@ export default function NewUEList() {
     }))
   );
 
-  // Omdirigera om användaren inte är inloggad efter att laddning är klar
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/');
@@ -211,7 +209,7 @@ export default function NewUEList() {
                 <CardTitle className="text-lg">Kontaktuppgifter</CardTitle>
                 <CardDescription>Fyll i entreprenörer för respektive tjänst.</CardDescription>
               </div>
-              <Button variant="outline" size="sm" onClick={handleAddService} className="gap-2">
+              <Button size="sm" onClick={handleAddService} className="gap-2 bg-accent hover:bg-accent/90 text-white">
                 <Plus className="h-4 w-4" /> Lägg till tjänst
               </Button>
             </CardHeader>
