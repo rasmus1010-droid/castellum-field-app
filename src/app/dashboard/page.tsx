@@ -59,7 +59,7 @@ export default function DashboardPage() {
             className="bg-[#008766] hover:bg-[#008766]/90 text-white font-bold px-8 h-12 shadow-lg hover:shadow-xl transition-all"
           >
             <a href="https://www.castellum.se/hyresgastservice/felanmalan/" target="_blank" rel="noopener noreferrer">
-              Ny Felanmälan
+              Skapa ny felanmälan
             </a>
           </Button>
         </div>
