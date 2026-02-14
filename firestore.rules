@@ -12,8 +12,9 @@ service cloud.firestore {
     // --- Collection Rules ---
 
     match /users/{userId} {
-      // Krävs för att inloggningssidan ska kunna söka efter profiler och skapa sessioner
-      allow read, write, list: if isSignedIn();
+      // Tillåt läsning och skrivning för alla inloggade under inloggningsfasen
+      // för att undvika cirkulära behörighetskrav.
+      allow read, write: if isSignedIn();
     }
 
     match /properties/{propertyId} {

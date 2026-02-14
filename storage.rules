@@ -1,11 +1,9 @@
 
 rules_version = '2';
-service cloud.storage {
+service firebase.storage {
   match /b/{bucket}/o {
     match /{allPaths=**} {
-      // Tillåt läsning och skrivning för alla inloggade medarbetare.
-      // Vi använder en enkel regel för att säkerställa att uppladdningen fungerar
-      // medan vi testar din nya Google Cloud bucket.
+      // Tillåt läsning och skrivning för alla inloggade medarbetare för att säkra funktionalitet.
       allow read, write: if request.auth != null;
     }
   }

@@ -144,9 +144,13 @@ export default function AdminEditProperty() {
       toast({ title: "Fil uppladdad", description: file.name + " har sparats." });
     } catch (error: any) {
       console.error("DETALJERAT FEL VID UPPLADDNING:", error);
+      let errorMsg = "Ett oväntat fel uppstod.";
+      if (error.code === 'storage/unauthorized') errorMsg = "Behörighet saknas. Kontrollera Storage Rules.";
+      else if (error.code === 'storage/unknown') errorMsg = "Okänt fel. Kontrollera CORS-inställningar i Cloud Console.";
+      
       toast({ 
         title: "Uppladdning misslyckades", 
-        description: "Kontrollera CORS och Storage-behörigheter. Felkod: " + (error.code || "okänd"), 
+        description: errorMsg + ` (${error.code || 'okänd'})`, 
         variant: "destructive" 
       });
     } finally {
