@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -121,7 +120,6 @@ export default function AdminEditProperty() {
     toast({ title: "Laddar upp...", description: "Filen skickas till molnet." });
 
     try {
-      // Skapa en unik sökväg: properties/[id]/[type]/[timestamp]_[filename]
       const storagePath = `properties/${id}/${type}/${Date.now()}_${file.name}`;
       const fileRef = ref(storage, storagePath);
       
@@ -148,15 +146,27 @@ export default function AdminEditProperty() {
       }
       toast({ title: "Fil uppladdad", description: "Filen har sparats i molnet." });
     } catch (error: any) {
-      console.error("Detailed upload error:", error);
+      console.error("DEBUG: Detailed upload error:", error);
+      console.error("DEBUG: Error Code:", error.code);
+      console.error("DEBUG: Error Message:", error.message);
+      
+      let errorMsg = "Kunde inte spara filen.";
+      if (error.code === 'storage/unauthorized') {
+        errorMsg = "Behörighet saknas. Kontrollera Storage Rules.";
+      } else if (error.code === 'storage/retry-limit-exceeded') {
+        errorMsg = "Uppladdningen tog för lång tid eller avbröts.";
+      } else if (error.code === 'storage/canceled') {
+        errorMsg = "Uppladdningen avbröts.";
+      }
+
       toast({ 
         title: "Uppladdning misslyckades", 
-        description: error.message || "Kunde inte spara filen. Kontrollera att Storage är aktiverat.", 
+        description: errorMsg, 
         variant: "destructive" 
       });
     } finally {
       setIsProcessingFile(false);
-      if (e.target) e.target.value = ''; // Reset input
+      if (e.target) e.target.value = '';
     }
   };
 
