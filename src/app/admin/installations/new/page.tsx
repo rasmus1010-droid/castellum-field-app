@@ -9,12 +9,27 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Save, Loader2, ImageIcon, ImagePlus, X, Plus, ExternalLink, Trash2, Layout } from 'lucide-react';
+import { 
+  ArrowLeft, 
+  Save, 
+  Loader2, 
+  ImageIcon, 
+  ImagePlus, 
+  X, 
+  Plus, 
+  Layout, 
+  Bold, 
+  Italic, 
+  List, 
+  Heading1, 
+  Heading2 
+} from 'lucide-react';
 import { collection, addDoc } from 'firebase/firestore';
 import { useFirestore, useUser } from '@/firebase';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
+import ReactMarkdown from 'react-markdown';
 
 const categories = ['El', 'Ventilation', 'Värme', 'Byggnad', 'Automation', 'Säkerhet', 'VVS', 'Kyla'];
 
@@ -25,7 +40,9 @@ export default function AdminNewInstallation() {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const textAreaRef = useRef<HTMLTextAreaElement>(null);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -102,6 +119,24 @@ export default function AdminNewInstallation() {
       img.src = event.target?.result as string;
     };
     reader.readAsDataURL(file);
+  };
+
+  const insertText = (before: string, after: string = '') => {
+    if (!textAreaRef.current) return;
+    const start = textAreaRef.current.selectionStart;
+    const end = textAreaRef.current.selectionEnd;
+    const text = formData.detailedContent;
+    const selectedText = text.substring(start, end);
+    const newText = text.substring(0, start) + before + selectedText + after + text.substring(end);
+    
+    setFormData({ ...formData, detailedContent: newText });
+    
+    setTimeout(() => {
+      if (textAreaRef.current) {
+        textAreaRef.current.focus();
+        textAreaRef.current.setSelectionRange(start + before.length, end + before.length);
+      }
+    }, 0);
   };
 
   const addLink = () => {
@@ -184,29 +219,16 @@ export default function AdminNewInstallation() {
 
               <div className="space-y-3">
                 <Label className="flex items-center gap-2">
-                  <ImageIcon className="h-4 w-4" /> Installationsbild (Huvudbild)
+                  <ImageIcon className="h-4 w-4" /> Installationsbild
                 </Label>
                 <div className="flex flex-col gap-4">
                   {formData.image && (
-                    <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-muted border-2 border-primary/10 shadow-sm">
-                      <Image 
-                        src={formData.image} 
-                        alt="Preview" 
-                        fill 
-                        className="object-cover"
-                        unoptimized={formData.image.startsWith('data:')}
-                      />
-                      <Button 
-                        variant="destructive" 
-                        size="icon" 
-                        className="absolute top-3 right-3 h-8 w-8 shadow-lg"
-                        onClick={() => setFormData({...formData, image: ''})}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
+                    <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-muted border">
+                      <Image src={formData.image} alt="Preview" fill className="object-cover" unoptimized={formData.image.startsWith('data:')} />
+                      <Button variant="destructive" size="icon" className="absolute top-3 right-3 h-8 w-8" onClick={() => setFormData({...formData, image: ''})}><X className="h-4 w-4" /></Button>
                     </div>
                   )}
-                  <Button variant="outline" className="gap-2 w-full h-12 border-dashed border-2" onClick={() => imageInputRef.current?.click()} disabled={isProcessingImage}>
+                  <Button variant="outline" className="gap-2 w-full" onClick={() => imageInputRef.current?.click()} disabled={isProcessingImage}>
                     {isProcessingImage ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
                     Ladda upp bild
                   </Button>
@@ -217,17 +239,40 @@ export default function AdminNewInstallation() {
           </Card>
 
           <Card>
-            <CardHeader className="bg-muted/30">
-              <CardTitle className="text-lg">Fördjupande text</CardTitle>
-              <CardDescription>Längre förklarande text om hur systemet fungerar.</CardDescription>
+            <CardHeader className="bg-muted/30 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-lg">Fördjupande text</CardTitle>
+                <CardDescription>Använd verktygen för att formatera texten.</CardDescription>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => setShowPreview(!showPreview)}>
+                {showPreview ? "Redigera" : "Förhandsgranska"}
+              </Button>
             </CardHeader>
             <CardContent className="pt-6">
-              <Textarea 
-                value={formData.detailedContent} 
-                onChange={e => setFormData({...formData, detailedContent: e.target.value})} 
-                placeholder="Skriv utförlig information här..."
-                className="min-h-[400px] leading-relaxed font-body text-base"
-              />
+              {!showPreview ? (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap gap-1 p-1 bg-muted rounded-md border">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => insertText('# ', '')} title="Rubrik 1"><Heading1 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => insertText('## ', '')} title="Rubrik 2"><Heading2 className="h-4 w-4" /></Button>
+                    <div className="w-px h-6 bg-border mx-1 self-center" />
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => insertText('**', '**')} title="Fetstil"><Bold className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => insertText('*', '*')} title="Kursiv"><Italic className="h-4 w-4" /></Button>
+                    <div className="w-px h-6 bg-border mx-1 self-center" />
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => insertText('- ', '')} title="Lista"><List className="h-4 w-4" /></Button>
+                  </div>
+                  <Textarea 
+                    ref={textAreaRef}
+                    value={formData.detailedContent} 
+                    onChange={e => setFormData({...formData, detailedContent: e.target.value})} 
+                    placeholder="Skriv utförlig information här..."
+                    className="min-h-[400px] font-mono text-sm"
+                  />
+                </div>
+              ) : (
+                <div className="min-h-[400px] p-6 border rounded-md bg-white prose prose-slate max-w-none">
+                  <ReactMarkdown>{formData.detailedContent || "*Ingen text ännu...*"}</ReactMarkdown>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -238,7 +283,6 @@ export default function AdminNewInstallation() {
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle className="text-lg">Externa länkar</CardTitle>
-                  <CardDescription>Manualer, guider eller videor.</CardDescription>
                 </div>
                 <Button variant="ghost" size="icon" onClick={addLink} className="text-accent hover:bg-accent/10">
                   <Plus className="h-5 w-5" />
@@ -248,37 +292,18 @@ export default function AdminNewInstallation() {
             <CardContent className="pt-6 space-y-4">
               {formData.links.map((link, i) => (
                 <div key={i} className="space-y-3 p-4 border rounded-lg bg-muted/20 relative group">
-                  <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-destructive text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                    onClick={() => removeLink(i)}
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
+                  <Button variant="ghost" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-destructive text-white opacity-0 group-hover:opacity-100" onClick={() => removeLink(i)}><X className="h-3 w-3" /></Button>
                   <div className="space-y-2">
                     <Label className="text-[10px] uppercase font-bold text-muted-foreground">Rubrik</Label>
-                    <Input 
-                      value={link.label} 
-                      onChange={e => updateLink(i, 'label', e.target.value)} 
-                      placeholder="T.ex. Skötselanvisning PDF"
-                      className="bg-white"
-                    />
+                    <Input value={link.label} onChange={e => updateLink(i, 'label', e.target.value)} placeholder="T.ex. PDF-Guide" className="bg-white" />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-muted-foreground">Webbadress (URL)</Label>
-                    <Input 
-                      value={link.url} 
-                      onChange={e => updateLink(i, 'url', e.target.value)} 
-                      placeholder="https://..."
-                      className="bg-white"
-                    />
+                    <Label className="text-[10px] uppercase font-bold text-muted-foreground">URL</Label>
+                    <Input value={link.url} onChange={e => updateLink(i, 'url', e.target.value)} placeholder="https://..." className="bg-white" />
                   </div>
                 </div>
               ))}
-              <Button variant="outline" className="w-full gap-2" onClick={addLink}>
-                <Plus className="h-4 w-4" /> Lägg till länk
-              </Button>
+              <Button variant="outline" className="w-full gap-2" onClick={addLink}><Plus className="h-4 w-4" /> Lägg till länk</Button>
             </CardContent>
           </Card>
         </div>

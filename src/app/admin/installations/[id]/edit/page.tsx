@@ -9,13 +9,30 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Save, Loader2, ImageIcon, ImagePlus, X, Plus, ExternalLink, Trash2, Layout } from 'lucide-react';
+import { 
+  ArrowLeft, 
+  Save, 
+  Loader2, 
+  ImageIcon, 
+  ImagePlus, 
+  X, 
+  Plus, 
+  ExternalLink, 
+  Layout, 
+  Bold, 
+  Italic, 
+  List, 
+  Heading1, 
+  Heading2, 
+  Type 
+} from 'lucide-react';
 import { doc } from 'firebase/firestore';
 import { useFirestore, useDoc, useMemoFirebase, useUser } from '@/firebase';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
+import ReactMarkdown from 'react-markdown';
 
 const categories = ['El', 'Ventilation', 'Värme', 'Byggnad', 'Automation', 'Säkerhet', 'VVS', 'Kyla'];
 
@@ -27,7 +44,9 @@ export default function AdminEditInstallation() {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const textAreaRef = useRef<HTMLTextAreaElement>(null);
 
   const installationRef = useMemoFirebase(() => (db && id) ? doc(db, 'installations', id as string) : null, [db, id]);
   const { data: installation, isLoading: isInstallationLoading } = useDoc(installationRef);
@@ -105,6 +124,25 @@ export default function AdminEditInstallation() {
       img.src = event.target?.result as string;
     };
     reader.readAsDataURL(file);
+  };
+
+  const insertText = (before: string, after: string = '') => {
+    if (!textAreaRef.current) return;
+    const start = textAreaRef.current.selectionStart;
+    const end = textAreaRef.current.selectionEnd;
+    const text = formData.detailedContent;
+    const selectedText = text.substring(start, end);
+    const newText = text.substring(0, start) + before + selectedText + after + text.substring(end);
+    
+    setFormData({ ...formData, detailedContent: newText });
+    
+    // Focus back and set selection
+    setTimeout(() => {
+      if (textAreaRef.current) {
+        textAreaRef.current.focus();
+        textAreaRef.current.setSelectionRange(start + before.length, end + before.length);
+      }
+    }, 0);
   };
 
   const addLink = () => {
@@ -230,17 +268,40 @@ export default function AdminEditInstallation() {
           </Card>
 
           <Card>
-            <CardHeader className="bg-muted/30">
-              <CardTitle className="text-lg">Fördjupande text</CardTitle>
-              <CardDescription>Längre förklarande text om hur systemet fungerar.</CardDescription>
+            <CardHeader className="bg-muted/30 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-lg">Fördjupande text</CardTitle>
+                <CardDescription>Längre förklarande text med formatering.</CardDescription>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => setShowPreview(!showPreview)}>
+                {showPreview ? "Redigera" : "Förhandsgranska"}
+              </Button>
             </CardHeader>
             <CardContent className="pt-6">
-              <Textarea 
-                value={formData.detailedContent} 
-                onChange={e => setFormData({...formData, detailedContent: e.target.value})} 
-                placeholder="Skriv utförlig information här..."
-                className="min-h-[400px] leading-relaxed font-body text-base"
-              />
+              {!showPreview ? (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap gap-1 p-1 bg-muted rounded-md border">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => insertText('# ', '')} title="Rubrik 1"><Heading1 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => insertText('## ', '')} title="Rubrik 2"><Heading2 className="h-4 w-4" /></Button>
+                    <div className="w-px h-6 bg-border mx-1 self-center" />
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => insertText('**', '**')} title="Fetstil"><Bold className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => insertText('*', '*')} title="Kursiv"><Italic className="h-4 w-4" /></Button>
+                    <div className="w-px h-6 bg-border mx-1 self-center" />
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => insertText('- ', '')} title="Lista"><List className="h-4 w-4" /></Button>
+                  </div>
+                  <Textarea 
+                    ref={textAreaRef}
+                    value={formData.detailedContent} 
+                    onChange={e => setFormData({...formData, detailedContent: e.target.value})} 
+                    placeholder="Skriv utförlig information här. Använd knapparna ovan för rubriker och fetstil..."
+                    className="min-h-[400px] leading-relaxed font-mono text-sm"
+                  />
+                </div>
+              ) : (
+                <div className="min-h-[400px] p-6 border rounded-md bg-white prose prose-slate max-w-none">
+                  <ReactMarkdown>{formData.detailedContent || "*Ingen text ännu...*"}</ReactMarkdown>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -251,7 +312,7 @@ export default function AdminEditInstallation() {
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle className="text-lg">Externa länkar</CardTitle>
-                  <CardDescription>Manualer, guider eller videor.</CardDescription>
+                  <CardDescription>Manualer eller guider.</CardDescription>
                 </div>
                 <Button variant="ghost" size="icon" onClick={addLink} className="text-accent hover:bg-accent/10">
                   <Plus className="h-5 w-5" />
@@ -308,12 +369,12 @@ export default function AdminEditInstallation() {
 
           <Card className="bg-primary/5 border-primary/10">
             <CardHeader>
-              <CardTitle className="text-base">Tips vid redigering</CardTitle>
+              <CardTitle className="text-base">Tips för text</CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-muted-foreground space-y-2">
-              <p>• Använd <strong>Fördjupande text</strong> för att förklara tekniska detaljer, driftstider och vanliga fel.</p>
-              <p>• <strong>Beskrivning</strong> visas i kortvyn på dashboarden, håll den kort och kärnfull.</p>
-              <p>• Ladda upp en tydlig bild som visar systemet i verkligheten.</p>
+              <p>• Använd <strong>Rubrik 2</strong> för att dela upp långa texter i sektioner.</p>
+              <p>• Använd <strong>Fetstil</strong> för att framhäva viktiga instruktioner eller begrepp.</p>
+              <p>• Punktlistor fungerar utmärkt för att lista komponenter eller rutiner.</p>
             </CardContent>
           </Card>
         </div>
