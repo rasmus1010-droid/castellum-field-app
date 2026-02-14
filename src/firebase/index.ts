@@ -18,8 +18,8 @@ export function initializeFirebase() {
   const sdks = getSdks(app);
   
   // Tvinga persistent session i webbläsaren för att behålla samma UID och förhindra anonyma sessioner
-  setPersistence(sdks.auth, browserLocalPersistence)
-    .catch((err) => console.error("Firebase Auth: Persistence error:", err));
+  // Detta körs asynkront men initierar persistence för framtida anrop
+  setPersistence(sdks.auth, browserLocalPersistence).catch(() => {});
     
   return sdks;
 }
