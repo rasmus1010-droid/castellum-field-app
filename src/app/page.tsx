@@ -9,7 +9,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore, useUser } from '@/firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updatePassword, signOut } from 'firebase/auth';
 import { doc, getDoc, collection, query, where, getDocs, setDoc } from 'firebase/firestore';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
@@ -48,22 +48,24 @@ export default function LandingPage() {
     setIsLoading(true);
     
     try {
-      // 1. Hitta Master-profilen i Firestore (källan till sanningen för lösenord)
+      // 1. Hitta Master-profilen i Firestore (Förenklad sökning för att undvika index-fel)
       const usersRef = collection(db, 'users');
-      const q = query(usersRef, where('email', '==', finalEmail), where('isSession', '!=', true));
+      const q = query(usersRef, where('email', '==', finalEmail));
       const querySnapshot = await getDocs(q);
 
-      if (querySnapshot.empty) {
+      // Hitta det riktiga dokumentet (inte ett sessions-dokument)
+      const masterDoc = querySnapshot.docs.find(doc => !doc.data().isSession);
+      
+      if (!masterDoc) {
         toast({ title: "Användaren hittades inte", description: "E-postadressen finns inte i registret.", variant: "destructive" });
         setIsLoading(false);
         return;
       }
 
-      const masterDoc = querySnapshot.docs[0];
       const masterData = masterDoc.data();
       const masterId = masterDoc.id;
 
-      // 2. Kolla lösenordet mot Firestore direkt
+      // 2. Kolla lösenordet mot Firestore direkt (Vår källa till sanning)
       if (masterData.password !== password) {
         toast({ title: "Fel lösenord", description: "Lösenordet stämmer inte med registret.", variant: "destructive" });
         setIsLoading(false);
@@ -74,7 +76,7 @@ export default function LandingPage() {
       try {
         const userCred = await signInWithEmailAndPassword(auth, finalEmail, password);
         
-        // Garantera brygg-dokument
+        // Skapa/Uppdatera brygg-dokumentet
         await setDoc(doc(db, 'users', userCred.user.uid), {
           masterId: masterId,
           email: finalEmail,
@@ -98,11 +100,13 @@ export default function LandingPage() {
               createdAt: new Date().toISOString()
             });
           } catch (createError: any) {
-            // Om e-posten redan finns men lösenordet var fel (out of sync)
+            // Om e-posten redan finns men lösenordet var fel (t.ex. ändrat i Firestore nyligen)
             if (createError.code === 'auth/email-already-in-use') {
+              // Vi försöker inte gissa gamla lösenordet här för att uppdatera, 
+              // vi ber användaren kontakta admin för en riktig återställning i Auth-konsolen
               toast({ 
                 title: "Systemsynkronisering krävs", 
-                description: "Ditt lösenord i registret har ändrats. Kontakta admin för att återställa din inloggning.",
+                description: "Ditt lösenord har ändrats. Kontakta admin för att synkronisera din inloggning.",
                 variant: "destructive"
               });
             } else {
