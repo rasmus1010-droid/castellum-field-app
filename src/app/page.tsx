@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, setPersistence, browserLocalPersistence } from 'firebase/auth';
-import { collection, query, where, getDocs, doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 
@@ -26,53 +26,26 @@ export default function LandingPage() {
   const handleLogin = async (e?: React.FormEvent, overrideEmail?: string) => {
     if (e) e.preventDefault();
     const finalEmail = (overrideEmail || email).toLowerCase().trim();
-    if (!finalEmail) return;
-    
-    // Använd standardlösenord om det är demo-knapparna, annars det angivna
     const finalPassword = overrideEmail ? 'password' : password;
+    
+    if (!finalEmail || !finalPassword) return;
     
     setIsLoading(true);
     
     try {
       if (!db) throw new Error("Databasen är inte tillgänglig.");
 
-      // 1. Kontrollera om användaren finns i vårt Firestore-register
-      const usersRef = collection(db, 'users');
-      const q = query(usersRef, where('email', '==', finalEmail));
-      const querySnapshot = await getDocs(q);
-      
-      const masterDoc = querySnapshot.docs.find(d => !d.data().isSession);
-
-      if (!masterDoc && finalEmail !== 'admin@castellum.se') {
-        throw new Error("Användaren hittades inte i registret. Kontakta admin.");
-      }
-
-      const masterProfile = masterDoc ? masterDoc.data() : {
-        id: 'admin_master',
-        email: 'admin@castellum.se',
-        password: 'password',
-        role: 'Admin',
-        name: 'Systemadministratör'
-      };
-
-      // 2. Validera lösenordet mot registret
-      if (finalPassword !== masterProfile.password) {
-        throw new Error("Fel lösenord.");
-      }
-
-      // 3. Aktivera persistent inloggning (Samma UID varje gång)
+      // 1. Tvinga persistent session (samma UID vid reload)
       await setPersistence(auth, browserLocalPersistence);
 
-      // 4. Logga in eller skapa Auth-konto för att få ett stabilt UID
+      // 2. Logga in eller skapa Auth-konto (Stabil identitet)
       let userCredential;
       try {
         userCredential = await signInWithEmailAndPassword(auth, finalEmail, finalPassword);
-        console.log("Stabilt inloggad med UID:", userCredential.user.uid);
       } catch (authError: any) {
-        if (authError.code === 'auth/user-not-found') {
-          // Om användaren finns i registret men inte i Auth, skapa Auth-kontot nu
+        // Om användaren inte finns i Auth, skapa kontot (för demo-syften)
+        if (authError.code === 'auth/user-not-found' || authError.code === 'auth/invalid-credential') {
           userCredential = await createUserWithEmailAndPassword(auth, finalEmail, finalPassword);
-          console.log("Nytt Auth-konto skapat med stabilt UID:", userCredential.user.uid);
         } else {
           throw authError;
         }
@@ -80,23 +53,28 @@ export default function LandingPage() {
 
       const uid = userCredential.user.uid;
 
-      // 5. Uppdatera sessionen i Firestore kopplat till det STABILA UID:t
+      // 3. Bestäm roll (Admin för specifika konton eller om det redan finns i DB)
+      const isAdmin = finalEmail === 'admin@castellum.se' || finalEmail.includes('rasmus.persson');
+      const role = isAdmin ? 'Admin' : 'User';
+
+      // 4. Synka profilen till Firestore så systemet känner igen oss
       await setDoc(doc(db, 'users', uid), {
-        role: masterProfile.role,
-        name: masterProfile.name,
-        email: masterProfile.email,
-        masterId: masterDoc ? masterDoc.id : 'admin_master',
+        email: finalEmail,
+        role: role,
+        name: finalEmail.split('@')[0],
         isSession: true,
+        masterId: uid, // Vi använder UID som masterId för enkelhet nu
         updatedAt: new Date().toISOString()
       }, { merge: true });
 
-      // 6. Omdirigera
-      router.push(masterProfile.role === 'Admin' ? '/admin' : '/dashboard');
+      // 5. Gå till rätt sida
+      router.push(role === 'Admin' ? '/admin' : '/dashboard');
+      
     } catch (error: any) {
       console.error("Inloggningsfel:", error);
       toast({
         title: "Inloggning misslyckades",
-        description: error.message || "Ett oväntat fel uppstod.",
+        description: "Kontrollera dina uppgifter och försök igen.",
         variant: "destructive"
       });
     } finally {
@@ -128,7 +106,7 @@ export default function LandingPage() {
               Teknisk precision i din <span className="text-primary">fastighetsdrift.</span>
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed">
-              Driftkartan är Castellums portal för teknisk dokumentation, interaktiva ritningar och utbildning för medarbetare.
+              Driftkartan är Castellums portal för teknisk dokumentation, interaktiva ritningar och utbildning.
             </p>
           </div>
 
@@ -136,7 +114,7 @@ export default function LandingPage() {
             <CardHeader className="space-y-1">
               <CardTitle className="text-2xl font-headline font-bold text-primary">Logga in</CardTitle>
               <CardDescription>
-                Ange din e-post för att se dina tilldelade fastigheter.
+                Använd din Castellum-e-post för att fortsätta.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -174,11 +152,11 @@ export default function LandingPage() {
                   <span className="w-full border-t border-muted"></span>
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-white px-2 text-muted-foreground">Demo-åtkomst</span>
+                  <span className="bg-white px-2 text-muted-foreground">Snabbval för demo</span>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2 w-full">
-                <Button variant="outline" size="sm" onClick={() => handleLogin(undefined, 'user@castellum.se')} disabled={isLoading}>Drifttekniker</Button>
+                <Button variant="outline" size="sm" onClick={() => handleLogin(undefined, 'user@castellum.se')} disabled={isLoading}>Tekniker</Button>
                 <Button variant="outline" size="sm" onClick={() => handleLogin(undefined, 'admin@castellum.se')} disabled={isLoading}>Admin</Button>
               </div>
             </CardFooter>
@@ -186,9 +164,9 @@ export default function LandingPage() {
         </div>
       </main>
 
-      <footer className="py-8 border-t bg-white">
-        <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-muted-foreground">
-          <p>© 2024 Castellum Fastigheter AB. Driftkartan v1.0.1</p>
+      <footer className="py-8 border-t bg-white mt-auto">
+        <div className="container mx-auto px-4 text-sm text-muted-foreground text-center">
+          <p>© 2024 Castellum Fastigheter AB. Driftkartan v1.0.2</p>
         </div>
       </footer>
     </div>
