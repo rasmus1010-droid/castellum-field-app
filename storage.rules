@@ -1,8 +1,10 @@
+
 rules_version = '2';
 service cloud.storage {
   match /b/{bucket}/o {
     match /{allPaths=**} {
       // Tillåt läsning och skrivning för alla som är inloggade i appen
+      // Detta krävs för att kunna ladda upp ritningar och dokument
       allow read, write: if request.auth != null;
     }
   }
