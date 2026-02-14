@@ -26,7 +26,6 @@ export function getSdks(firebaseApp: FirebaseApp) {
     firebaseApp,
     auth: getAuth(firebaseApp),
     firestore: getFirestore(firebaseApp),
-    // Använder hinken från konfigurationen automatiskt utan manuell sträng
     storage: getStorage(firebaseApp)
   };
 }

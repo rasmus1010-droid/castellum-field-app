@@ -100,42 +100,24 @@ export default function AdminEditProperty() {
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'floorPlan' | 'other') => {
-    console.log("DEBUG: handleFileUpload startad", { type });
     const file = e.target.files?.[0];
-    
-    if (!file) {
-      console.warn("DEBUG: Ingen fil hittades i eventet");
-      return;
-    }
-
-    console.log("DEBUG: Fil vald:", file.name, "Storlek:", file.size);
+    if (!file) return;
 
     if (!formData || !storage || !id) {
-      console.error("DEBUG: Uppladdning avbröts - saknar data", { formData: !!formData, storage: !!storage, id: !!id });
-      toast({ title: "Systemfel", description: "Kunde inte initiera uppladdning. Prova ladda om sidan.", variant: "destructive" });
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      toast({ title: "För stor fil", description: "Max 10MB.", variant: "destructive" });
+      toast({ title: "Systemfel", description: "Kunde inte initiera uppladdning.", variant: "destructive" });
       return;
     }
 
     setIsProcessingFile(true);
-    toast({ title: "Laddar upp...", description: "Skickar fil till molnet." });
+    toast({ title: "Laddar upp...", description: `Skickar ${file.name} till molnet.` });
     
     try {
       const timestamp = Date.now();
       const storagePath = `properties/${id}/${type}/${timestamp}_${file.name}`;
       const fileRef = ref(storage, storagePath);
       
-      console.log("DEBUG: Försöker ladda upp till:", storagePath, "på bucket:", storage.app.options.storageBucket);
-      
       const snapshot = await uploadBytes(fileRef, file);
-      console.log("DEBUG: Uppladdning snapshot klar");
-      
       const downloadURL = await getDownloadURL(snapshot.ref);
-      console.log("DEBUG: URL hämtad:", downloadURL);
 
       const newFile = {
         name: file.name,
@@ -152,10 +134,10 @@ export default function AdminEditProperty() {
       
       toast({ title: "Fil uppladdad", description: file.name + " har sparats." });
     } catch (error: any) {
-      console.error("DEBUG: DETALJERAT FEL:", error);
+      console.error("DEBUG: UPLOAD ERROR:", error);
       toast({ 
         title: "Uppladdning misslyckades", 
-        description: error.message || "Ett fel uppstod vid kontakt med molnet.", 
+        description: error.message || "Ett behörighetsfel uppstod.", 
         variant: "destructive" 
       });
     } finally {

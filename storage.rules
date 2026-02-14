@@ -1,13 +1,6 @@
 
 rules_version = '2';
 service firebase.storage {
-  match /b/studio-5067982853-7f80d.firebasestorage.app/o {
-    match /{allPaths=**} {
-      // Tvingar fram full tillgång för att lösa unauthorized-felet permanent
-      allow read, write: if true;
-    }
-  }
-  // Backup-regel för att täcka alla eventuella alias
   match /b/{bucket}/o {
     match /{allPaths=**} {
       allow read, write: if true;
