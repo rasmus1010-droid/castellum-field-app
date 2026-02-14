@@ -15,17 +15,13 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn() && 
-        (
-          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' ||
-          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin')
-        );
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
     }
 
     // --- Collection Rules ---
 
     match /users/{userId} {
       allow get: if isSignedIn();
-      // Vi tillåter listning för inloggade så att användare kan hitta sin "master"-profil via e-post
       allow list: if isSignedIn(); 
       allow create: if isOwner(userId) || isAdmin();
       allow update: if isOwner(userId) || isAdmin();

@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInAnonymously, updateProfile } from 'firebase/auth';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, setDoc } from 'firebase/firestore';
 import Image from 'next/image';
 
 export default function LandingPage() {
@@ -42,16 +42,34 @@ export default function LandingPage() {
       const masterProfile = querySnapshot.docs[0].data();
       const masterProfileId = querySnapshot.docs[0].id;
 
-      // 2. Logga in anonymt
+      // 2. Kontrollera lösenord (om det inte är en demo-inloggning via knapparna)
+      if (!overrideEmail && password !== masterProfile.password) {
+        alert("Fel lösenord.");
+        setIsLoading(false);
+        return;
+      }
+
+      // 3. Logga in anonymt i Firebase Auth
       const userCredential = await signInAnonymously(auth);
+      const uid = userCredential.user.uid;
       
-      // 3. Spara Master-ID i sessionens displayName så att alla sidor kan hitta den
-      // Vi skapar inga nya dokument i 'users'-kollektionen längre!
+      // 4. Skapa ett sessions-dokument vid användarens UID så att säkerhetsreglerna (Rules) fungerar
+      // Detta dokument innehåller rollen som krävs för att få skriva till databasen.
+      await setDoc(doc(db, 'users', uid), {
+        role: masterProfile.role,
+        name: masterProfile.name,
+        email: masterProfile.email,
+        masterId: masterProfileId,
+        isSession: true,
+        createdAt: new Date().toISOString()
+      });
+
+      // 5. Spara Master-ID i sessionens displayName för enkel åtkomst i UI:t
       await updateProfile(userCredential.user, { 
         displayName: masterProfileId 
       });
 
-      // 4. Navigera baserat på roll
+      // 6. Navigera baserat på roll
       if (masterProfile.role === 'Admin') {
         router.push('/admin');
       } else {
