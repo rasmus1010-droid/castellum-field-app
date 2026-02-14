@@ -19,10 +19,16 @@ export function Navbar({ role = 'User' }: { role?: string }) {
   const { user } = useUser();
   const db = useFirestore();
 
-  // Vi hämtar alltid den riktiga Master-profilen baserat på det sparade ID:t i displayName
-  const userProfileRef = useMemoFirebase(() => (db && user?.displayName) ? doc(db, 'users', user.displayName) : null, [db, user]);
-  const { data: userProfile } = useDoc(userProfileRef);
-  const effectiveRole = userProfile?.role || role;
+  // Hämta sessionen för att se aktuell roll och masterId
+  const sessionRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
+  const { data: sessionData } = useDoc(sessionRef);
+
+  // Hämta Master-profilen för att få namnet
+  const masterId = sessionData?.masterId || (user?.uid && !sessionData?.isSession ? user.uid : null);
+  const userProfileRef = useMemoFirebase(() => (db && masterId) ? doc(db, 'users', masterId) : null, [db, masterId]);
+  const { data: userProfile } = useDoc(masterId ? userProfileRef : null);
+
+  const effectiveRole = sessionData?.role || userProfile?.role || role;
 
   const handleLogout = async () => {
     try {
@@ -53,11 +59,12 @@ export function Navbar({ role = 'User' }: { role?: string }) {
       <div className="container mx-auto px-4 flex h-16 items-center justify-between">
         <div className="flex items-center gap-6">
           <Link href={effectiveRole === 'Admin' ? '/admin' : '/dashboard'} className="flex items-center gap-2">
-            <div className="w-8 h-8 relative">
+            <div className="w-8 h-8 relative flex items-center justify-center">
               <Image 
                 src="/logga.png" 
                 alt="Castellum Logo" 
-                fill
+                width={32}
+                height={32}
                 className="object-contain"
               />
             </div>
@@ -119,7 +126,7 @@ export function Navbar({ role = 'User' }: { role?: string }) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64 p-2 shadow-xl border-primary/10">
               <DropdownMenuLabel className="flex flex-col p-3 mb-1 bg-muted/30 rounded-md">
-                <span className="font-bold text-primary truncate">{userProfile?.name || user?.email || 'Användare'}</span>
+                <span className="font-bold text-primary truncate">{userProfile?.name || sessionData?.name || user?.email || 'Användare'}</span>
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mt-1">{effectiveRole}</span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="my-1" />
