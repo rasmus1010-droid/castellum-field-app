@@ -3,7 +3,6 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /{document=**} {
-      // Öppnar allt tillfälligt för att eliminera behörighetsproblem under utveckling
       allow read, write: if true;
     }
   }

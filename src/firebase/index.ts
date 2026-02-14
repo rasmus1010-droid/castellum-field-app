@@ -20,8 +20,7 @@ export function getSdks(firebaseApp: FirebaseApp) {
     firebaseApp,
     auth: getAuth(firebaseApp),
     firestore: getFirestore(firebaseApp),
-    // Vi tvingar fram användning av bucketen från config
-    storage: getStorage(firebaseApp, firebaseConfig.storageBucket)
+    storage: getStorage(firebaseApp)
   };
 }
 
