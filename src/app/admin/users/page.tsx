@@ -23,16 +23,10 @@ export default function AdminUsersList() {
   const { data: users, isLoading: isCollectionLoading } = useCollection(usersQuery);
 
   const handleDelete = (id: string, name: string) => {
-    if (!db) {
-      console.error("Firestore not initialized");
-      return;
-    }
-    
+    if (!db) return;
     const confirmed = window.confirm(`Är du säker på att du vill ta bort användaren "${name}"?`);
-    
     if (confirmed) {
       deleteDocumentNonBlocking(doc(db, 'users', id));
-      
       toast({
         title: "Användare raderas",
         description: `${name} har tagits bort från systemet.`,
@@ -40,7 +34,7 @@ export default function AdminUsersList() {
     }
   };
 
-  // Filtrera bort temporära inloggnings-sessioner från listan
+  // Filtrera bort tekniska sessions-dokument (de med isSession: true)
   const filteredUsers = users?.filter(u => 
     !u.isSession && (
       (u.name?.toLowerCase() || '').includes(filterText.toLowerCase()) ||
@@ -88,7 +82,7 @@ export default function AdminUsersList() {
             </div>
           ) : filteredUsers.length === 0 ? (
             <div className="text-center py-12 border-2 border-dashed rounded-xl text-muted-foreground">
-              {filterText ? "Inga matchande användare hittades." : "Inga användare hittades. Lägg till en ny eller använd Seed-knappen på Dashboarden."}
+              {filterText ? "Inga matchande användare hittades." : "Inga användare hittades."}
             </div>
           ) : (
             <Table>
@@ -122,7 +116,7 @@ export default function AdminUsersList() {
                     <TableCell className="text-sm font-mono text-muted-foreground">
                       <div className="flex items-center gap-1">
                         <Lock className="h-3 w-3" />
-                        *****
+                        {u.password || '******'}
                       </div>
                     </TableCell>
                     <TableCell className="text-sm">{u.businessArea || '-'}</TableCell>
@@ -143,9 +137,8 @@ export default function AdminUsersList() {
                           size="icon" 
                           onClick={() => handleDelete(u.id, u.name)} 
                           title="Ta bort"
-                          className="hover:bg-destructive/10"
                         >
-                          <Trash2 className="h-4 w-4 text-destructive pointer-events-none" />
+                          <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
                     </TableCell>

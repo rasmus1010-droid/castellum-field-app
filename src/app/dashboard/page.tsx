@@ -14,14 +14,16 @@ export default function DashboardPage() {
   const { user, isUserLoading: isAuthLoading } = useUser();
   const db = useFirestore();
 
-  // Hämta inloggnings-sessionen för att hitta rätt Master-ID
+  // 1. Hämta inloggnings-sessionen
   const sessionRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
   const { data: sessionData, isLoading: isSessionLoading } = useDoc(sessionRef);
 
-  // Hämta Master-profilen baserat på ID från sessionen
-  const profileRef = useMemoFirebase(() => (db && sessionData?.masterId) ? doc(db, 'users', sessionData.masterId) : null, [db, sessionData]);
+  // 2. Hämta Master-profilen
+  const masterId = sessionData?.masterId;
+  const profileRef = useMemoFirebase(() => (db && masterId) ? doc(db, 'users', masterId) : null, [db, masterId]);
   const { data: profile, isLoading: isProfileLoading } = useDoc(profileRef);
 
+  // 3. Hämta all data för dashboarden
   const propertiesQuery = useMemoFirebase(() => db ? collection(db, 'properties') : null, [db]);
   const { data: allProperties, isLoading: isPropertiesLoading } = useCollection(propertiesQuery);
 
@@ -39,7 +41,7 @@ export default function DashboardPage() {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
-        <p className="text-muted-foreground animate-pulse">Laddar din personliga dashboard...</p>
+        <p className="text-muted-foreground animate-pulse">Laddar din dashboard...</p>
       </div>
     );
   }
@@ -49,7 +51,7 @@ export default function DashboardPage() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <h1 className="text-4xl font-headline font-bold text-primary tracking-tight">
-            Välkommen, {profile?.name?.split(' ')[0] || 'vän'}
+            Välkommen, {profile?.name?.split(' ')[0] || sessionData?.name?.split(' ')[0] || 'vän'}
           </h1>
           <p className="text-lg text-muted-foreground mt-1">Här är dina tilldelade fastigheter och aktuella utbildningar.</p>
         </div>
@@ -75,7 +77,7 @@ export default function DashboardPage() {
           </div>
           <div className="grid gap-4">
             {assignedProps.length === 0 ? (
-              <div className="p-12 border-2 border-dashed rounded-xl text-center space-y-3">
+              <div className="p-12 border-2 border-dashed rounded-xl text-center space-y-3 bg-muted/20">
                 <Building2 className="h-12 w-12 text-muted-foreground mx-auto" />
                 <p className="text-muted-foreground font-medium">Inga fastigheter har tilldelats dig än.</p>
                 <p className="text-xs text-muted-foreground">Kontakta din administratör för att få access till dina objekt.</p>
@@ -83,7 +85,7 @@ export default function DashboardPage() {
             ) : (
               assignedProps.map(prop => {
                 const hasManualThumbnail = prop.thumbnail && (prop.thumbnail.startsWith('http') || prop.thumbnail.startsWith('data:'));
-                const imageUrl = hasManualThumbnail ? prop.thumbnail : `/properties/${prop.id}.jpg`;
+                const imageUrl = hasManualThumbnail ? prop.thumbnail : `https://picsum.photos/seed/${prop.id}/600/400`;
 
                 return (
                   <Link key={prop.id} href={`/dashboard/properties/${prop.id}`}>
@@ -95,9 +97,7 @@ export default function DashboardPage() {
                             alt={prop.name} 
                             fill
                             className="object-cover group-hover:scale-105 transition-transform duration-500"
-                            onError={(e) => {
-                              (e.target as any).src = `https://picsum.photos/seed/${prop.id}/600/400`;
-                            }}
+                            unoptimized={imageUrl.startsWith('data:')}
                           />
                         </div>
                         <CardContent className="flex-1 p-5 flex flex-col justify-center">

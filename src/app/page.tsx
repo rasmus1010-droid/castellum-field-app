@@ -25,20 +25,26 @@ export default function LandingPage() {
   const { toast } = useToast();
 
   useEffect(() => {
-    if (!isUserLoading && user) {
-      const checkRole = async () => {
-        if (!db) return;
-        const docRef = doc(db, 'users', user.uid);
-        const docSnap = await getDoc(docRef);
+    if (!isUserLoading && user && db) {
+      const checkRoleAndRedirect = async () => {
+        const sessionRef = doc(db, 'users', user.uid);
+        const sessionSnap = await getDoc(sessionRef);
         
         let role = 'User';
-        if (docSnap.exists()) {
-          role = docSnap.data().role || 'User';
+        if (sessionSnap.exists()) {
+          role = sessionSnap.data().role || 'User';
+        } else {
+          // Om session saknas, försök hitta master-profil via email
+          const q = query(collection(db, 'users'), where('email', '==', user.email));
+          const qSnap = await getDocs(q);
+          if (!qSnap.empty) {
+            role = qSnap.docs[0].data().role || 'User';
+          }
         }
         
         router.push(role === 'Admin' ? '/admin' : '/dashboard');
       };
-      checkRole();
+      checkRoleAndRedirect();
     }
   }, [user, isUserLoading, db, router]);
 
@@ -52,7 +58,7 @@ export default function LandingPage() {
     setIsLoading(true);
     
     try {
-      // 1. Sök i Firestore efter användaren i det befintliga registret
+      // 1. Hitta Master-profilen först
       const usersRef = collection(db, 'users');
       const q = query(usersRef, where('email', '==', finalEmail));
       const querySnapshot = await getDocs(q);
@@ -60,7 +66,7 @@ export default function LandingPage() {
       if (querySnapshot.empty) {
         toast({
           title: "Användaren hittades inte",
-          description: "E-postadressen finns inte i systemregistret.",
+          description: "E-postadressen finns inte i registret.",
           variant: "destructive"
         });
         setIsLoading(false);
@@ -69,9 +75,8 @@ export default function LandingPage() {
 
       const masterDoc = querySnapshot.docs[0];
       const masterData = masterDoc.data();
-      const masterId = masterDoc.id; // t.ex. "u_rasmus"
+      const masterId = masterDoc.id;
 
-      // 2. Kontrollera lösenordet mot Firestore-dokumentet (enligt din bild)
       if (masterData.password !== finalPassword) {
         toast({
           title: "Fel lösenord",
@@ -82,16 +87,24 @@ export default function LandingPage() {
         return;
       }
 
-      // 3. Försök logga in i Firebase Auth
+      // 2. Logga in i Auth
       try {
-        await signInWithEmailAndPassword(auth, finalEmail, finalPassword);
+        const userCred = await signInWithEmailAndPassword(auth, finalEmail, finalPassword);
+        
+        // 3. Garantera att bryggan (session-dokumentet) finns
+        await setDoc(doc(db, 'users', userCred.user.uid), {
+          masterId: masterId,
+          email: finalEmail,
+          role: masterData.role || 'User',
+          name: masterData.name || '',
+          isSession: true,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+
       } catch (authError: any) {
-        // Om användaren finns i Firestore men inte i Auth, skapa kontot nu (Provisioning)
         if (authError.code === 'auth/user-not-found' || authError.code === 'auth/invalid-credential') {
-          console.log("Skapar Auth-konto för befintlig registeranvändare...");
+          // Skapa Auth-konto om det saknas men fanns i Firestore
           const newUserCred = await createUserWithEmailAndPassword(auth, finalEmail, finalPassword);
-          
-          // Skapa en sessions-koppling i Firestore för det nya stabila UID:t
           await setDoc(doc(db, 'users', newUserCred.user.uid), {
             masterId: masterId,
             email: finalEmail,
@@ -106,15 +119,15 @@ export default function LandingPage() {
       }
       
       toast({
-        title: "Inloggning lyckades",
-        description: "Välkommen till Driftkartan.",
+        title: "Välkommen",
+        description: "Du är nu inloggad.",
       });
 
     } catch (error: any) {
-      console.warn("Systemfel vid inloggning:", error.code);
+      console.error("Inloggningsfel:", error);
       toast({
-        title: "Inloggning misslyckades",
-        description: "Ett tekniskt fel uppstod. Försök igen senare.",
+        title: "Ett fel uppstod",
+        description: "Kunde inte slutföra inloggningen.",
         variant: "destructive"
       });
     } finally {
@@ -143,19 +156,19 @@ export default function LandingPage() {
 
       <main className="flex-1 flex items-center justify-center p-4">
         <div className="grid md:grid-cols-2 gap-12 max-w-5xl items-center">
-          <div className="space-y-6">
+          <div className="space-y-6 text-center md:text-left">
             <h1 className="text-5xl font-headline font-bold text-foreground leading-tight">
               Teknisk precision i din <span className="text-[#12332e]">fastighetsdrift.</span>
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed">
-              Portal för teknisk dokumentation, interaktiva ritningar och utbildning för Castellums medarbetare.
+              Portal för teknisk dokumentation och utbildning för Castellums medarbetare.
             </p>
           </div>
 
-          <Card className="shadow-xl border-none ring-1 ring-border bg-white">
+          <Card className="shadow-xl border-none ring-1 ring-border bg-white w-full max-w-md mx-auto">
             <CardHeader className="space-y-1">
               <CardTitle className="text-2xl font-headline font-bold text-[#12332e]">Logga in</CardTitle>
-              <CardDescription>Använd dina inloggningsuppgifter från registret.</CardDescription>
+              <CardDescription>Logga in med dina registeruppgifter.</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleLogin} className="space-y-4">
@@ -175,7 +188,7 @@ export default function LandingPage() {
                   <Input 
                     id="password" 
                     type="password" 
-                    placeholder="Ditt registerlösenord"
+                    placeholder="Ditt lösenord"
                     value={password} 
                     onChange={(e) => setPassword(e.target.value)} 
                     required
@@ -186,11 +199,6 @@ export default function LandingPage() {
                   {!isLoading && <ArrowRight className="ml-2 h-4 w-4" />}
                 </Button>
               </form>
-              <div className="mt-4 text-center">
-                <p className="text-xs text-muted-foreground">
-                  Inloggning sker mot det centrala fastighetsregistret.
-                </p>
-              </div>
             </CardContent>
           </Card>
         </div>
