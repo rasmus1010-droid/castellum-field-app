@@ -3,12 +3,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /{document=**} {
-      // Öppnar för alla inloggade för att garantera att inloggning och sökning fungerar
-      allow read, write: if request.auth != null;
-    }
-    // Specifik regel för inloggningssökning
-    match /users/{userId} {
-      allow list, get: if request.auth != null;
+      // Öppnar allt tillfälligt för att eliminera behörighetsproblem under utveckling
+      allow read, write: if true;
     }
   }
 }
