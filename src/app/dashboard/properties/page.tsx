@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useState } from 'react';
@@ -16,9 +15,16 @@ export default function MyPropertiesPage() {
   const db = useFirestore();
   const [filterText, setFilterText] = useState('');
 
-  const profileRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
+  // 1. Hämta inloggnings-sessionen för att få Master-ID
+  const sessionRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
+  const { data: sessionData, isLoading: isSessionLoading } = useDoc(sessionRef);
+
+  // 2. Hämta Master-profilen
+  const masterId = sessionData?.masterId || (user?.uid && !sessionData?.isSession ? user.uid : null);
+  const profileRef = useMemoFirebase(() => (db && masterId) ? doc(db, 'users', masterId) : null, [db, masterId]);
   const { data: profile, isLoading: isProfileLoading } = useDoc(profileRef);
 
+  // 3. Hämta all data för fastigheterna
   const propertiesQuery = useMemoFirebase(() => db ? collection(db, 'properties') : null, [db]);
   const { data: allProperties, isLoading: isPropertiesLoading } = useCollection(propertiesQuery);
 
@@ -36,7 +42,7 @@ export default function MyPropertiesPage() {
     return filtered;
   }, [allProperties, profile, filterText]);
 
-  const isLoading = isAuthLoading || isProfileLoading || isPropertiesLoading;
+  const isLoading = isAuthLoading || isSessionLoading || isProfileLoading || isPropertiesLoading;
 
   if (isLoading) {
     return <div className="flex justify-center p-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
@@ -80,7 +86,7 @@ export default function MyPropertiesPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {assignedProps.sort((a, b) => a.name.localeCompare(b.name)).map((prop) => {
             const hasManualThumbnail = prop.thumbnail && (prop.thumbnail.startsWith('http') || prop.thumbnail.startsWith('data:'));
-            const imageUrl = hasManualThumbnail ? prop.thumbnail : `/properties/${prop.id}.jpg`;
+            const imageUrl = hasManualThumbnail ? prop.thumbnail : `https://picsum.photos/seed/${prop.id}/600/400`;
 
             return (
               <Link key={prop.id} href={`/dashboard/properties/${prop.id}`}>
@@ -91,6 +97,7 @@ export default function MyPropertiesPage() {
                       alt={prop.name} 
                       fill 
                       className="object-cover group-hover:scale-105 transition-transform duration-500" 
+                      unoptimized={imageUrl.startsWith('data:')}
                       onError={(e) => {
                         (e.target as any).src = `https://picsum.photos/seed/${prop.id}/600/400`;
                       }}

@@ -48,9 +48,8 @@ export function Navbar({ role = 'User' }: { role?: string }) {
       ]
     : [
         { href: '/dashboard/properties', label: 'Mina Fastigheter', icon: Building2 },
-        { href: '/dashboard/installations', label: 'Teknik', icon: Zap },
+        { href: '/dashboard/installations', label: 'Utbildningar och Quiz', icon: GraduationCap },
         { href: '/dashboard/ue-contacts', label: 'Kontakter', icon: Phone },
-        { href: '/dashboard/quizzes', label: 'Utbildning', icon: GraduationCap },
       ];
 
   return (
