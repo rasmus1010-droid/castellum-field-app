@@ -1,7 +1,7 @@
 
 "use client";
 
-import Link from 'next/link';
+import Link from 'link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Menu, LogOut, User, Building2, Users, GraduationCap, Phone, Settings, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -19,7 +19,8 @@ export function Navbar({ role = 'User' }: { role?: string }) {
   const { user } = useUser();
   const db = useFirestore();
 
-  const userProfileRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
+  // Vi hämtar alltid den riktiga Master-profilen baserat på det sparade ID:t i displayName
+  const userProfileRef = useMemoFirebase(() => (db && user?.displayName) ? doc(db, 'users', user.displayName) : null, [db, user]);
   const { data: userProfile } = useDoc(userProfileRef);
   const effectiveRole = userProfile?.role || role;
 

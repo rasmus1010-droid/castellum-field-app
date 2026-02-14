@@ -14,7 +14,8 @@ export default function DashboardPage() {
   const { user, isUserLoading: isAuthLoading } = useUser();
   const db = useFirestore();
 
-  const profileRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
+  // Vi hämtar Master-profilen direkt via ID som vi sparade i displayName vid inloggning
+  const profileRef = useMemoFirebase(() => (db && user?.displayName) ? doc(db, 'users', user.displayName) : null, [db, user]);
   const { data: profile, isLoading: isProfileLoading } = useDoc(profileRef);
 
   const propertiesQuery = useMemoFirebase(() => db ? collection(db, 'properties') : null, [db]);
@@ -25,6 +26,7 @@ export default function DashboardPage() {
 
   const assignedProps = useMemo(() => {
     if (!allProperties || !profile?.assignedProperties) return [];
+    // Vi matchar ID:n exakt (viktigt att t.ex. 'sthlm_stettin_6' matchar i både users och properties)
     return allProperties.filter(p => profile.assignedProperties.includes(p.id));
   }, [allProperties, profile]);
 
@@ -75,7 +77,6 @@ export default function DashboardPage() {
               </div>
             ) : (
               assignedProps.map(prop => {
-                // Bildlogik: Prioritera manuell bild (URL eller Base64), sen lokal fil
                 const hasManualThumbnail = prop.thumbnail && (prop.thumbnail.startsWith('http') || prop.thumbnail.startsWith('data:'));
                 const imageUrl = hasManualThumbnail ? prop.thumbnail : `/properties/${prop.id}.jpg`;
 

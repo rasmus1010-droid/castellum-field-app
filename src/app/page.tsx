@@ -9,8 +9,8 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
-import { signInAnonymously } from 'firebase/auth';
-import { doc, setDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { signInAnonymously, updateProfile } from 'firebase/auth';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 import Image from 'next/image';
 
 export default function LandingPage() {
@@ -29,46 +29,37 @@ export default function LandingPage() {
     setIsLoading(true);
     
     try {
-      // 1. Logga in anonymt för att få en session
-      const userCredential = await signInAnonymously(auth);
-      const uid = userCredential.user.uid;
-      
-      // 2. Sök efter Master-profilen som admin skapat för denna e-post
+      // 1. Sök efter Master-profilen som admin skapat
       const q = query(collection(db, 'users'), where('email', '==', finalEmail));
       const querySnapshot = await getDocs(q);
       
-      let masterProfile = null;
-      if (!querySnapshot.empty) {
-        // Hitta den profil som INTE är en temporär session (eller bara den första vi hittar)
-        masterProfile = querySnapshot.docs.find(d => !d.data().isSession)?.data() || querySnapshot.docs[0].data();
+      if (querySnapshot.empty) {
+        alert("Användaren hittades inte. Kontakta en administratör.");
+        setIsLoading(false);
+        return;
       }
 
-      const isAdmin = finalEmail.includes('admin') || masterProfile?.role === 'Admin';
-      const finalRole = isAdmin ? 'Admin' : 'User';
+      const masterProfile = querySnapshot.docs[0].data();
+      const masterProfileId = querySnapshot.docs[0].id;
 
-      // 3. Skapa/Uppdatera SESSIONENS dokument (users/{uid})
-      // Vi KOPIERAR över data från master-profilen till sessionen så att alla sidor fungerar direkt
-      const sessionUserRef = doc(db, 'users', uid);
-      await setDoc(sessionUserRef, {
-        id: uid,
-        email: finalEmail,
-        name: masterProfile?.name || finalEmail.split('@')[0],
-        role: finalRole,
-        assignedProperties: masterProfile?.assignedProperties || [],
-        businessArea: masterProfile?.businessArea || '',
-        isSession: true,
-        masterProfileId: masterProfile?.id || null,
-        createdAt: new Date().toISOString()
-      }, { merge: true });
+      // 2. Logga in anonymt
+      const userCredential = await signInAnonymously(auth);
+      
+      // 3. Spara Master-ID i sessionens displayName så att alla sidor kan hitta den
+      // Vi skapar inga nya dokument i 'users'-kollektionen längre!
+      await updateProfile(userCredential.user, { 
+        displayName: masterProfileId 
+      });
 
       // 4. Navigera baserat på roll
-      if (finalRole === 'Admin') {
+      if (masterProfile.role === 'Admin') {
         router.push('/admin');
       } else {
         router.push('/dashboard');
       }
     } catch (error) {
       console.error("Inloggningsfel:", error);
+      alert("Ett fel uppstod vid inloggning.");
     } finally {
       setIsLoading(false);
     }
