@@ -1,13 +1,8 @@
 
 rules_version = '2';
 service firebase.storage {
-  // Vi matchar både dynamiskt och explicit mot din default-bucket
+  // Använder en generisk match för att reglerna ska gälla oavsett vilken hink som används
   match /b/{bucket}/o {
-    match /{allPaths=**} {
-      allow read, write: if true;
-    }
-  }
-  match /b/studio-5067982853-7f80d.firebasestorage.app/o {
     match /{allPaths=**} {
       allow read, write: if true;
     }

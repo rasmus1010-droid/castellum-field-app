@@ -25,8 +25,8 @@ export function getSdks(firebaseApp: FirebaseApp) {
     firebaseApp,
     auth: getAuth(firebaseApp),
     firestore: getFirestore(firebaseApp),
-    // Vi tvingar storage att använda hinken från config för att undvika unauthorized-mismatch
-    storage: getStorage(firebaseApp, firebaseConfig.storageBucket)
+    // Använder default storage för att garantera att reglerna i konsolen matchar anropet
+    storage: getStorage(firebaseApp)
   };
 }
 
