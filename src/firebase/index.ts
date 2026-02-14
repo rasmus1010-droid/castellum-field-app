@@ -31,8 +31,8 @@ export function getSdks(firebaseApp: FirebaseApp) {
     firebaseApp,
     auth: getAuth(firebaseApp),
     firestore: getFirestore(firebaseApp),
-    // Tvingar SDK:n att använda din specifika Google Cloud-hink
-    storage: getStorage(firebaseApp, "gs://castellumflow-euw3")
+    // Använder standardinställning från firebaseConfig
+    storage: getStorage(firebaseApp)
   };
 }
 

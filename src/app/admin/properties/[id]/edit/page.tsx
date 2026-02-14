@@ -100,16 +100,24 @@ export default function AdminEditProperty() {
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'floorPlan' | 'other') => {
+    console.log("DEBUG: handleFileUpload startad", { type });
     const file = e.target.files?.[0];
-    if (!file || !formData || !storage || !id) {
-      console.warn("DEBUG: Uppladdning avbröts - saknar data", { file: !!file, formData: !!formData, storage: !!storage, id: !!id });
+    
+    if (!file) {
+      console.warn("DEBUG: Ingen fil hittades i eventet");
       return;
     }
 
-    console.log("DEBUG: Startar uppladdning för", file.name, "till bucket:", storage.app.options.storageBucket);
+    console.log("DEBUG: Fil vald:", file.name, "Storlek:", file.size);
 
-    if (file.size > 10 * 1024 * 1024) { // Ökat till 10MB för test
-      toast({ title: "För stor fil", description: "Filen får max vara 10MB stor.", variant: "destructive" });
+    if (!formData || !storage || !id) {
+      console.error("DEBUG: Uppladdning avbröts - saknar data", { formData: !!formData, storage: !!storage, id: !!id });
+      toast({ title: "Systemfel", description: "Kunde inte initiera uppladdning. Prova ladda om sidan.", variant: "destructive" });
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      toast({ title: "För stor fil", description: "Max 10MB.", variant: "destructive" });
       return;
     }
 
@@ -121,10 +129,10 @@ export default function AdminEditProperty() {
       const storagePath = `properties/${id}/${type}/${timestamp}_${file.name}`;
       const fileRef = ref(storage, storagePath);
       
-      console.log("DEBUG: Försöker ladda upp till:", storagePath);
+      console.log("DEBUG: Försöker ladda upp till:", storagePath, "på bucket:", storage.app.options.storageBucket);
       
       const snapshot = await uploadBytes(fileRef, file);
-      console.log("DEBUG: Uppladdning klar, hämtar URL...");
+      console.log("DEBUG: Uppladdning snapshot klar");
       
       const downloadURL = await getDownloadURL(snapshot.ref);
       console.log("DEBUG: URL hämtad:", downloadURL);
@@ -144,15 +152,10 @@ export default function AdminEditProperty() {
       
       toast({ title: "Fil uppladdad", description: file.name + " har sparats." });
     } catch (error: any) {
-      console.error("DETALJERAT FEL VID UPPLADDNING:", error);
-      let errorMsg = "Ett oväntat fel uppstod.";
-      if (error.code === 'storage/unauthorized') errorMsg = "Behörighet saknas. Kontrollera Storage Rules och att CORS är satt.";
-      else if (error.code === 'storage/unknown') errorMsg = "Okänt fel. Kontrollera nätverk och CORS-inställningar.";
-      else if (error.code === 'storage/retry-limit-exceeded') errorMsg = "Timeout. Prova en mindre fil eller bättre uppkoppling.";
-      
+      console.error("DEBUG: DETALJERAT FEL:", error);
       toast({ 
         title: "Uppladdning misslyckades", 
-        description: errorMsg + ` (${error.code || 'okänd'})`, 
+        description: error.message || "Ett fel uppstod vid kontakt med molnet.", 
         variant: "destructive" 
       });
     } finally {
@@ -311,7 +314,7 @@ export default function AdminEditProperty() {
                     <input type="file" hidden ref={floorPlanInputRef} onChange={(e) => handleFileUpload(e, 'floorPlan')} accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
                     <Button size="sm" variant="outline" className="gap-2" onClick={() => floorPlanInputRef.current?.click()} disabled={(formData.floorPlanFiles?.length || 0) >= 10 || isProcessingFile}>
                       {isProcessingFile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                      Ladda upp ritning
+                      Välj fil
                     </Button>
                   </div>
                   <div className="space-y-2">
@@ -341,7 +344,7 @@ export default function AdminEditProperty() {
                     <input type="file" hidden ref={otherDocsInputRef} onChange={(e) => handleFileUpload(e, 'other')} accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
                     <Button size="sm" variant="outline" className="gap-2" onClick={() => otherDocsInputRef.current?.click()} disabled={isProcessingFile}>
                       {isProcessingFile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                      {formData.otherDocsFiles?.length > 0 ? 'Ersätt jourinstruktion' : 'Ladda upp jourinstruktion'}
+                      Välj fil
                     </Button>
                   </div>
                   {formData.otherDocsFiles?.map((file: any, i: number) => (
