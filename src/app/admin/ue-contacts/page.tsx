@@ -17,15 +17,13 @@ export default function AdminUEContacts() {
   const db = useFirestore();
   const { user, isUserLoading } = useUser();
   
-  // Vi skapar endast queryn om användaren är inloggad för att undvika "Missing Permissions" (auth: null)
-  // under den initiala laddningsfasen när Firebase Auth återställer sessionen.
   const ueQuery = useMemoFirebase(() => (db && user) ? collection(db, 'ue_contact_lists') : null, [db, user]);
   const { data: lists, isLoading: isCollectionLoading } = useCollection(ueQuery);
   
   const [filterText, setFilterText] = useState('');
 
   const handleDelete = (id: string) => {
-    if (!db) return;
+    if (!db || !window.confirm('Är du säker på att du vill ta bort denna UE-lista?')) return;
     deleteDocumentNonBlocking(doc(db, 'ue_contact_lists', id));
   };
 
@@ -85,17 +83,21 @@ export default function AdminUEContacts() {
               {filterText ? "Inga matchande listor hittades." : "Inga UE-listor hittades. Skapa en ny för att komma igång."}
             </div>
           ) : (
-            filteredLists.map(list => (
+            filteredLists.sort((a, b) => a.name.localeCompare(b.name)).map(list => (
               <Card key={list.id} className="overflow-hidden shadow-md">
                 <CardHeader className="bg-[#12332e] text-white flex flex-row items-center justify-between">
                   <div>
                     <CardTitle className="text-xl">{list.name}</CardTitle>
                     <CardDescription className="text-white/70">
-                      {list.businessArea} • {list.district}
+                      {list.contacts?.length || 0} tjänster totalt
                     </CardDescription>
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="secondary" size="sm" className="bg-white/10 hover:bg-white/20 border-none text-white"><Edit2 className="h-4 w-4" /></Button>
+                    <Button variant="secondary" size="sm" className="bg-white/10 hover:bg-white/20 border-none text-white" asChild>
+                      <Link href={`/admin/ue-contacts/${list.id}/edit`}>
+                        <Edit2 className="h-4 w-4" />
+                      </Link>
+                    </Button>
                     <Button variant="destructive" size="sm" onClick={() => handleDelete(list.id)}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 </CardHeader>
@@ -110,7 +112,7 @@ export default function AdminUEContacts() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {list.contacts?.map((contact: any, idx: number) => (
+                      {list.contacts?.slice(0, 2).map((contact: any, idx: number) => (
                         <TableRow key={idx} className="hover:bg-accent/5">
                           <TableCell className="font-bold text-primary">{contact.service}</TableCell>
                           <TableCell>{contact.company}</TableCell>
@@ -118,6 +120,13 @@ export default function AdminUEContacts() {
                           <TableCell>{contact.email}</TableCell>
                         </TableRow>
                       ))}
+                      {list.contacts?.length > 2 && (
+                        <TableRow>
+                          <TableCell colSpan={4} className="text-center text-muted-foreground text-[10px] py-1.5 bg-muted/20 font-bold uppercase tracking-wider">
+                            + {list.contacts.length - 2} till tjänster... (Redigera för att se alla)
+                          </TableCell>
+                        </TableRow>
+                      )}
                     </TableBody>
                   </Table>
                 </CardContent>
