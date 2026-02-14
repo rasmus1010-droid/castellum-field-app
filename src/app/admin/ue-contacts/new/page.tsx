@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
@@ -6,11 +7,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Save, Plus, Trash2, Search, Loader2 } from 'lucide-react';
-import { mockProperties } from '@/lib/mock-data';
-import { collection } from 'firebase/firestore';
-import { useFirestore, useUser } from '@/firebase';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { ArrowLeft, Save, Plus, Trash2, Search, Loader2, X, Building2, Check } from 'lucide-react';
+import { collection, doc, setDoc } from 'firebase/firestore';
+import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 
 interface ContactRow {
@@ -30,8 +32,12 @@ export default function NewUEList() {
   const { user, isUserLoading } = useUser();
   const [isSaving, setIsSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedPropertyId, setSelectedPropertyId] = useState('');
+  const [selectedPropertyIds, setSelectedPropertyIds] = useState<string[]>([]);
   const [listName, setListName] = useState('');
+  
+  const propertiesQuery = useMemoFirebase(() => (db && user) ? collection(db, 'properties') : null, [db, user]);
+  const { data: allProperties, isLoading: isPropertiesLoading } = useCollection(propertiesQuery);
+
   const [contacts, setContacts] = useState<ContactRow[]>(
     INITIAL_SERVICES.map((s, idx) => ({
       id: `init-${idx}`,
@@ -49,14 +55,20 @@ export default function NewUEList() {
   }, [user, isUserLoading, router]);
 
   const filteredProperties = useMemo(() => {
+    if (!allProperties) return [];
     if (!searchTerm) return [];
-    return mockProperties.filter(p => 
-      p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.address.toLowerCase().includes(searchTerm.toLowerCase())
-    ).slice(0, 5);
-  }, [searchTerm]);
+    return allProperties.filter(p => 
+      (p.name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+      (p.address?.toLowerCase() || '').includes(searchTerm.toLowerCase())
+    ).slice(0, 10);
+  }, [searchTerm, allProperties]);
 
-  const selectedProperty = mockProperties.find(p => p.id === selectedPropertyId);
+  const toggleProperty = (id: string) => {
+    setSelectedPropertyIds(prev => 
+      prev.includes(id) ? prev.filter(pid => pid !== id) : [...prev, id]
+    );
+    setSearchTerm('');
+  };
 
   const handleAddService = () => {
     setContacts([...contacts, {
@@ -77,26 +89,41 @@ export default function NewUEList() {
     setContacts(contacts.map(c => c.id === id ? { ...c, [field]: value } : c));
   };
 
-  const handleSave = () => {
-    if (!selectedPropertyId || !listName || !db || !user) return;
+  const handleSave = async () => {
+    if (!listName || !db || !user) return;
     
     setIsSaving(true);
-    const colRef = collection(db, 'ue_contact_lists');
     
-    addDocumentNonBlocking(colRef, {
-      name: listName,
-      propertyId: selectedPropertyId,
-      businessArea: selectedProperty?.businessArea || '',
-      district: selectedProperty?.district || '',
-      contacts: contacts.map(({ id, isCustom, ...rest }) => rest),
-      createdAt: new Date().toISOString(),
-      createdBy: user.uid
-    });
+    try {
+      // Skapa ett nytt dokument-ID i förväg
+      const newListRef = doc(collection(db, 'ue_contact_lists'));
+      const listId = newListRef.id;
 
-    router.push('/admin/ue-contacts');
+      // Spara UE-listan
+      await setDoc(newListRef, {
+        name: listName,
+        contacts: contacts.map(({ id, isCustom, ...rest }) => rest),
+        createdAt: new Date().toISOString(),
+        createdBy: user.uid,
+        assignedProperties: selectedPropertyIds
+      });
+
+      // Uppdatera alla valda fastigheter med den nya listans ID
+      selectedPropertyIds.forEach(propId => {
+        updateDocumentNonBlocking(doc(db, 'properties', propId), {
+          ueContactListId: listId,
+          updatedAt: new Date().toISOString()
+        });
+      });
+
+      router.push('/admin/ue-contacts');
+    } catch (error) {
+      console.error("Error saving UE list:", error);
+      setIsSaving(false);
+    }
   };
 
-  if (isUserLoading) {
+  if (isUserLoading || isPropertiesLoading) {
     return (
       <div className="flex items-center justify-center h-[60vh]">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -106,7 +133,7 @@ export default function NewUEList() {
 
   if (!user) return null;
 
-  const canSave = !isSaving && !!selectedPropertyId && !!listName;
+  const canSave = !isSaving && !!listName;
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-20">
@@ -131,8 +158,8 @@ export default function NewUEList() {
         <section className="lg:col-span-1 space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Fastighetskoppling</CardTitle>
-              <CardDescription>Välj vilken fastighet denna lista tillhör.</CardDescription>
+              <CardTitle className="text-lg">Koppling & Namn</CardTitle>
+              <CardDescription>Välj namn och vilka fastigheter som ska använda listan.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -145,59 +172,58 @@ export default function NewUEList() {
               </div>
 
               <div className="space-y-2 relative">
-                <Label>Sök Fastighet</Label>
+                <Label>Tilldela fastighet</Label>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input 
-                    placeholder="Börja skriva fastighetsbeteckning..." 
+                    placeholder="Sök fastighet..." 
                     className="pl-9"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                   />
                 </div>
                 
-                {filteredProperties.length > 0 && !selectedPropertyId && (
-                  <div className="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg">
-                    {filteredProperties.map(p => (
-                      <button
-                        key={p.id}
-                        className="w-full text-left px-4 py-2 hover:bg-muted text-sm transition-colors border-b last:border-0"
-                        onClick={() => {
-                          setSelectedPropertyId(p.id);
-                          setSearchTerm(p.name);
-                        }}
-                      >
-                        <div className="font-bold">{p.name}</div>
-                        <div className="text-xs text-muted-foreground">{p.address}, {p.city}</div>
-                      </button>
-                    ))}
+                {searchTerm && filteredProperties.length > 0 && (
+                  <div className="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
+                    {filteredProperties.map(p => {
+                      const isSelected = selectedPropertyIds.includes(p.id);
+                      return (
+                        <button
+                          key={p.id}
+                          className="w-full text-left px-4 py-2 hover:bg-muted text-sm transition-colors border-b last:border-0 flex justify-between items-center"
+                          onClick={() => toggleProperty(p.id)}
+                        >
+                          <div>
+                            <div className="font-bold">{p.name}</div>
+                            <div className="text-xs text-muted-foreground">{p.address}</div>
+                          </div>
+                          {isSelected && <Check className="h-4 w-4 text-accent" />}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
 
-              {selectedProperty && (
-                <div className="p-4 bg-muted/50 rounded-lg space-y-3 animate-in fade-in duration-300">
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs font-bold text-muted-foreground uppercase">Affärsområde</span>
-                    <span className="text-sm font-semibold">{selectedProperty.businessArea}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs font-bold text-muted-foreground uppercase">Stad / Region</span>
-                    <span className="text-sm font-semibold">{selectedProperty.city}</span>
-                  </div>
-                  <Button 
-                    variant="link" 
-                    size="sm" 
-                    className="p-0 h-auto text-destructive"
-                    onClick={() => {
-                      setSelectedPropertyId('');
-                      setSearchTerm('');
-                    }}
-                  >
-                    Ändra fastighet
-                  </Button>
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-muted-foreground uppercase">Valda fastigheter ({selectedPropertyIds.length})</Label>
+                <div className="flex flex-wrap gap-2">
+                  {selectedPropertyIds.map(id => {
+                    const p = allProperties?.find(prop => prop.id === id);
+                    return (
+                      <Badge key={id} variant="secondary" className="gap-1 pr-1 bg-primary/5 text-primary border-primary/10">
+                        <span className="truncate max-w-[150px]">{p?.name || id}</span>
+                        <X className="h-3 w-3 cursor-pointer hover:text-destructive" onClick={() => toggleProperty(id)} />
+                      </Badge>
+                    );
+                  })}
+                  {selectedPropertyIds.length === 0 && (
+                    <div className="text-xs italic text-muted-foreground p-2 border border-dashed rounded-md w-full text-center">
+                      Inga fastigheter tilldelade.
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </CardContent>
           </Card>
         </section>
