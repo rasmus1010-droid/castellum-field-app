@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from 'next/link';
@@ -66,6 +65,7 @@ export function Navbar({ role = 'User' }: { role?: string }) {
                 width={32}
                 height={32}
                 className="object-contain"
+                priority
               />
             </div>
             <span className="font-headline font-bold text-lg text-[#12332e] tracking-tight hidden sm:block uppercase">DRIFTKARTAN</span>

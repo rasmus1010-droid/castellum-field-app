@@ -32,6 +32,8 @@ export default function LandingPage() {
       const userCredential = await signInAnonymously(auth);
       const uid = userCredential.user.uid;
 
+      if (!db) throw new Error("Databasen är inte tillgänglig.");
+
       // 2. Sök efter Master-profilen
       const q = query(collection(db, 'users'), where('email', '==', finalEmail));
       const querySnapshot = await getDocs(q);
