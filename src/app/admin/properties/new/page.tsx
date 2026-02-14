@@ -23,6 +23,7 @@ export default function AdminAddProperty() {
   const db = useFirestore();
   const { user, isUserLoading } = useUser();
   const [isSaving, setIsSaving] = useState(false);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
 
   const ueQuery = useMemoFirebase(() => (db && user) ? collection(db, 'ue_contact_lists') : null, [db, user]);
   const { data: ueLists } = useCollection(ueQuery);
@@ -78,7 +79,9 @@ export default function AdminAddProperty() {
       createdBy: user.uid
     });
 
-    router.push('/admin/properties');
+    setTimeout(() => {
+      router.push('/admin/properties');
+    }, 500);
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, type: 'floorPlan' | 'other') => {
@@ -107,12 +110,37 @@ export default function AdminAddProperty() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setIsProcessingImage(true);
     const reader = new FileReader();
-    reader.onloadend = () => {
-      setFormData({
-        ...formData,
-        thumbnail: reader.result as string
-      });
+    reader.onload = (event) => {
+      const img = new window.Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+
+        // Skala ner bilden om den är bredare än 800px
+        const MAX_WIDTH = 800;
+        if (width > MAX_WIDTH) {
+          height *= MAX_WIDTH / width;
+          width = MAX_WIDTH;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(img, 0, 0, width, height);
+
+        // Komprimera till JPEG 0.7 kvalitet
+        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
+        
+        setFormData({
+          ...formData,
+          thumbnail: compressedBase64
+        });
+        setIsProcessingImage(false);
+      };
+      img.src = event.target?.result as string;
     };
     reader.readAsDataURL(file);
   };
@@ -132,11 +160,11 @@ export default function AdminAddProperty() {
   if (isUserLoading) return <div className="flex justify-center p-20"><Loader2 className="animate-spin" /></div>;
 
   const roles = [
-    { label: 'Fastighetsansvarig', key: 'propertyManager' },
-    { label: 'Teknisk förvaltare', key: 'technicalManager' },
-    { label: 'Bitr. teknisk förvaltare', key: 'assistantTechnicalManager' },
-    { label: 'Kommersiell förvaltare', key: 'commercialManager' },
-    { label: 'Bitr. kommersiell förvaltare', key: 'assistantCommercialManager' }
+    { label: 'Fastighetsansvarig', name: 'propertyManager' },
+    { label: 'Teknisk förvaltare', name: 'technicalManager' },
+    { label: 'Bitr. teknisk förvaltare', name: 'assistantTechnicalManager' },
+    { label: 'Kommersiell förvaltare', name: 'commercialManager' },
+    { label: 'Bitr. kommersiell förvaltare', name: 'assistantCommercialManager' }
   ];
 
   return (
@@ -148,7 +176,7 @@ export default function AdminAddProperty() {
           </Button>
           <h1 className="text-3xl font-headline font-bold text-primary">Lägg till Fastighet</h1>
         </div>
-        <Button onClick={handleSave} className="bg-accent hover:bg-accent/90" disabled={isSaving || !formData.name}>
+        <Button onClick={handleSave} className="bg-accent hover:bg-accent/90" disabled={isSaving || isProcessingImage || !formData.name}>
           {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
           Spara Fastighet
         </Button>
@@ -196,6 +224,7 @@ export default function AdminAddProperty() {
                         alt="Preview" 
                         fill 
                         className="object-cover"
+                        unoptimized={formData.thumbnail.startsWith('data:')}
                         onError={(e) => {
                           (e.target as any).src = `https://picsum.photos/seed/new/600/400`;
                         }}
@@ -212,8 +241,8 @@ export default function AdminAddProperty() {
                   )}
                   <div className="flex gap-2">
                     <Input 
-                      placeholder="Bild-URL eller lämna tom" 
-                      value={formData.thumbnail.startsWith('data:') ? 'Uppladdad bild' : formData.thumbnail} 
+                      placeholder="Bild-URL eller ladda upp" 
+                      value={formData.thumbnail.startsWith('data:') ? 'Optimerad uppladdad bild' : formData.thumbnail} 
                       onChange={e => setFormData({...formData, thumbnail: e.target.value})} 
                       readOnly={formData.thumbnail.startsWith('data:')}
                     />
@@ -224,8 +253,8 @@ export default function AdminAddProperty() {
                       onChange={handleImageUpload}
                       accept="image/*"
                     />
-                    <Button variant="outline" className="gap-2 shrink-0" onClick={() => imageInputRef.current?.click()}>
-                      <ImagePlus className="h-4 w-4" />
+                    <Button variant="outline" className="gap-2 shrink-0" onClick={() => imageInputRef.current?.click()} disabled={isProcessingImage}>
+                      {isProcessingImage ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
                       Ladda upp
                     </Button>
                   </div>
@@ -311,7 +340,13 @@ export default function AdminAddProperty() {
               <CardTitle className="text-lg">Ansvarig Personal</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {roles.map((role) => (
+              {[
+                { label: 'Fastighetsansvarig', key: 'propertyManager' },
+                { label: 'Teknisk förvaltare', key: 'technicalManager' },
+                { label: 'Bitr. teknisk förvaltare', key: 'assistantTechnicalManager' },
+                { label: 'Kommersiell förvaltare', key: 'commercialManager' },
+                { label: 'Bitr. kommersiell förvaltare', key: 'assistantCommercialManager' }
+              ].map((role) => (
                 <div key={role.key} className="space-y-2">
                   <Label>{role.label}</Label>
                   <Popover>
@@ -321,12 +356,12 @@ export default function AdminAddProperty() {
                         role="combobox"
                         className={cn(
                           "w-full justify-between font-normal text-left px-3",
-                          !formData.personnel[role.key] && "text-muted-foreground"
+                          !formData.personnel[role.key as keyof typeof formData.personnel] && "text-muted-foreground"
                         )}
                       >
                         <span className="truncate">
-                          {formData.personnel[role.key]
-                            ? sortedUsers.find((user) => user.id === formData.personnel[role.key])?.name
+                          {formData.personnel[role.key as keyof typeof formData.personnel]
+                            ? sortedUsers.find((user) => user.id === formData.personnel[role.key as keyof typeof formData.personnel])?.name
                             : "Välj person..."}
                         </span>
                         <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50 ml-auto" />
@@ -354,7 +389,7 @@ export default function AdminAddProperty() {
                             }}
                           >
                             <span>Ingen vald</span>
-                            {!formData.personnel[role.key] && <Check className="h-4 w-4" />}
+                            {!formData.personnel[role.key as keyof typeof formData.personnel] && <Check className="h-4 w-4" />}
                           </button>
                           {sortedUsers
                             .filter(u => (u.name || '').toLowerCase().includes((searchTerms[role.key] || '').toLowerCase()))
@@ -371,7 +406,7 @@ export default function AdminAddProperty() {
                                 }}
                               >
                                 <span>{u.name}</span>
-                                {formData.personnel[role.key] === u.id && <Check className="h-4 w-4 text-primary" />}
+                                {formData.personnel[role.key as keyof typeof formData.personnel] === u.id && <Check className="h-4 w-4 text-primary" />}
                               </button>
                             ))}
                         </div>

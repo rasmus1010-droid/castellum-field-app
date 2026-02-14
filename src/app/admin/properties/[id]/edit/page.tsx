@@ -24,6 +24,7 @@ export default function AdminEditProperty() {
   const db = useFirestore();
   const { user, isUserLoading } = useUser();
   const [isSaving, setIsSaving] = useState(false);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
 
   const propertyRef = useMemoFirebase(() => (db && id) ? doc(db, 'properties', id as string) : null, [db, id]);
   const { data: property, isLoading: isPropertyLoading } = useDoc(propertyRef);
@@ -83,7 +84,9 @@ export default function AdminEditProperty() {
       updatedAt: new Date().toISOString()
     });
 
-    router.push('/admin/properties');
+    setTimeout(() => {
+      router.push('/admin/properties');
+    }, 500);
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, type: 'floorPlan' | 'other') => {
@@ -112,12 +115,37 @@ export default function AdminEditProperty() {
     const file = e.target.files?.[0];
     if (!file || !formData) return;
 
+    setIsProcessingImage(true);
     const reader = new FileReader();
-    reader.onloadend = () => {
-      setFormData({
-        ...formData,
-        thumbnail: reader.result as string
-      });
+    reader.onload = (event) => {
+      const img = new window.Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+
+        // Skala ner bilden om den är bredare än 800px
+        const MAX_WIDTH = 800;
+        if (width > MAX_WIDTH) {
+          height *= MAX_WIDTH / width;
+          width = MAX_WIDTH;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(img, 0, 0, width, height);
+
+        // Komprimera till JPEG 0.7 kvalitet
+        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
+        
+        setFormData({
+          ...formData,
+          thumbnail: compressedBase64
+        });
+        setIsProcessingImage(false);
+      };
+      img.src = event.target?.result as string;
     };
     reader.readAsDataURL(file);
   };
@@ -156,7 +184,7 @@ export default function AdminEditProperty() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => router.back()}>Avbryt</Button>
-          <Button onClick={handleSave} className="bg-accent hover:bg-accent/90" disabled={isSaving}>
+          <Button onClick={handleSave} className="bg-accent hover:bg-accent/90" disabled={isSaving || isProcessingImage}>
             {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
             Spara Ändringar
           </Button>
@@ -205,8 +233,8 @@ export default function AdminEditProperty() {
                         alt="Preview" 
                         fill 
                         className="object-cover"
+                        unoptimized={formData.thumbnail.startsWith('data:')}
                         onError={(e) => {
-                          // Om länken är trasig eller en sökväg som inte finns, visa placeholder
                           (e.target as any).src = `https://picsum.photos/seed/${id}/600/400`;
                         }}
                       />
@@ -223,7 +251,7 @@ export default function AdminEditProperty() {
                   <div className="flex gap-2">
                     <Input 
                       placeholder="Bild-URL (t.ex. https://...)" 
-                      value={formData.thumbnail.startsWith('data:') ? 'Uppladdad bild' : formData.thumbnail} 
+                      value={formData.thumbnail.startsWith('data:') ? 'Optimerad uppladdad bild' : formData.thumbnail} 
                       onChange={e => setFormData({...formData, thumbnail: e.target.value})} 
                       readOnly={formData.thumbnail.startsWith('data:')}
                     />
@@ -234,12 +262,12 @@ export default function AdminEditProperty() {
                       onChange={handleImageUpload}
                       accept="image/*"
                     />
-                    <Button variant="outline" className="gap-2 shrink-0" onClick={() => imageInputRef.current?.click()}>
-                      <ImagePlus className="h-4 w-4" />
+                    <Button variant="outline" className="gap-2 shrink-0" onClick={() => imageInputRef.current?.click()} disabled={isProcessingImage}>
+                      {isProcessingImage ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
                       Ladda upp
                     </Button>
                   </div>
-                  <p className="text-[10px] text-muted-foreground">Standard sökas i: /properties/[id].jpg om inget anges.</p>
+                  <p className="text-[10px] text-muted-foreground italic">Bilder skalas ner automatiskt för att spara utrymme och öka hastighet.</p>
                 </div>
               </div>
             </CardContent>
