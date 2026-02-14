@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -8,8 +9,8 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore, useUser } from '@/firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 
@@ -50,38 +51,26 @@ export default function LandingPage() {
     setIsLoading(true);
     
     try {
-      let userCredential;
-      try {
-        // Försök logga in befintlig användare för att behålla samma UID
-        userCredential = await signInWithEmailAndPassword(auth, finalEmail, finalPassword);
-      } catch (signInError: any) {
-        // Om användaren inte finns, skapa kontot (första gången för nya tekniker)
-        if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential') {
-          userCredential = await createUserWithEmailAndPassword(auth, finalEmail, finalPassword);
-        } else {
-          throw signInError;
-        }
-      }
-
-      if (db) {
-        const uid = userCredential.user.uid;
-        // Enkel logik för att avgöra admin-status för test-konton
-        const isAdmin = finalEmail === 'admin@castellum.se' || finalEmail.includes('rasmus.persson');
-        
-        await setDoc(doc(db, 'users', uid), {
-          email: finalEmail,
-          role: isAdmin ? 'Admin' : 'User',
-          name: finalEmail.split('@')[0],
-          masterId: uid,
-          updatedAt: new Date().toISOString()
-        }, { merge: true });
-      }
+      // Strikt inloggning - skapar ALDRIG nya användare
+      const userCredential = await signInWithEmailAndPassword(auth, finalEmail, finalPassword);
+      console.log("Inloggning lyckades. UID:", userCredential.user.uid);
+      
+      toast({
+        title: "Välkommen tillbaka",
+        description: "Loggar in...",
+      });
 
     } catch (error: any) {
-      console.error("Inloggningsfel:", error);
+      console.error("Inloggningsfel:", error.code);
+      let message = "Kontrollera dina uppgifter och försök igen.";
+      
+      if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+        message = "Felaktig e-post eller lösenord. Kontakta din administratör om du saknar konto.";
+      }
+      
       toast({
         title: "Inloggning misslyckades",
-        description: "Kontrollera dina uppgifter och försök igen.",
+        description: message,
         variant: "destructive"
       });
     } finally {
@@ -122,7 +111,7 @@ export default function LandingPage() {
           <Card className="shadow-xl border-none ring-1 ring-border bg-white">
             <CardHeader className="space-y-1">
               <CardTitle className="text-2xl font-headline font-bold text-[#12332e]">Logga in</CardTitle>
-              <CardDescription>Använd din Castellum-e-post för att få åtkomst.</CardDescription>
+              <CardDescription>Endast för behörig personal med registrerat konto.</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleLogin} className="space-y-4">
@@ -153,6 +142,11 @@ export default function LandingPage() {
                   {!isLoading && <ArrowRight className="ml-2 h-4 w-4" />}
                 </Button>
               </form>
+              <div className="mt-4 text-center">
+                <p className="text-xs text-muted-foreground">
+                  Saknar du inloggning? Kontakta din tekniska förvaltare.
+                </p>
+              </div>
             </CardContent>
           </Card>
         </div>

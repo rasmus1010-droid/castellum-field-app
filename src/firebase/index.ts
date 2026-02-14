@@ -17,9 +17,8 @@ export function initializeFirebase() {
   
   const sdks = getSdks(app);
   
-  // Tvinga persistent session i webbläsaren för att behålla samma UID
+  // Tvinga persistent session i webbläsaren för att behålla samma UID och förhindra anonyma sessioner
   setPersistence(sdks.auth, browserLocalPersistence)
-    .then(() => console.log("Firebase Auth: Session persistence set to LOCAL"))
     .catch((err) => console.error("Firebase Auth: Persistence error:", err));
     
   return sdks;
