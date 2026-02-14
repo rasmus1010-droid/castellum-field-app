@@ -9,9 +9,10 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore } from '@/firebase';
-import { signInAnonymously } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, setPersistence, browserLocalPersistence } from 'firebase/auth';
 import { collection, query, where, getDocs, doc, setDoc } from 'firebase/firestore';
 import Image from 'next/image';
+import { useToast } from '@/hooks/use-toast';
 
 export default function LandingPage() {
   const [email, setEmail] = useState('');
@@ -20,71 +21,84 @@ export default function LandingPage() {
   const router = useRouter();
   const auth = useAuth();
   const db = useFirestore();
+  const { toast } = useToast();
 
   const handleLogin = async (e?: React.FormEvent, overrideEmail?: string) => {
     if (e) e.preventDefault();
     const finalEmail = (overrideEmail || email).toLowerCase().trim();
     if (!finalEmail) return;
     
+    // Använd standardlösenord om det är demo-knapparna, annars det angivna
+    const finalPassword = overrideEmail ? 'password' : password;
+    
     setIsLoading(true);
     
     try {
-      // 1. Logga in anonymt först för att få rättigheter att söka i databasen
-      const userCredential = await signInAnonymously(auth);
-      const uid = userCredential.user.uid;
-
       if (!db) throw new Error("Databasen är inte tillgänglig.");
 
-      // 2. Sök efter Master-profilen baserat på e-post
+      // 1. Kontrollera om användaren finns i vårt Firestore-register
       const usersRef = collection(db, 'users');
       const q = query(usersRef, where('email', '==', finalEmail));
       const querySnapshot = await getDocs(q);
       
-      let masterProfile: any = null;
-      let masterProfileId: string = '';
-
-      // Hitta den riktiga profilen (inte en temporär session)
       const masterDoc = querySnapshot.docs.find(d => !d.data().isSession);
 
-      if (masterDoc) {
-        masterProfile = masterDoc.data();
-        masterProfileId = masterDoc.id;
-      } else if (finalEmail === 'admin@castellum.se') {
-        // Skapa admin-konto om det saknas (Bootstrap)
-        masterProfileId = 'admin_master';
-        masterProfile = {
-          id: masterProfileId,
-          email: 'admin@castellum.se',
-          password: 'password',
-          role: 'Admin',
-          name: 'Systemadministratör',
-          isSession: false
-        };
-        await setDoc(doc(db, 'users', masterProfileId), masterProfile);
-      } else {
-        throw new Error("Användaren hittades inte.");
+      if (!masterDoc && finalEmail !== 'admin@castellum.se') {
+        throw new Error("Användaren hittades inte i registret. Kontakta admin.");
       }
 
-      // 3. Kontrollera lösenord om det inte är en demo-knapp
-      if (!overrideEmail && password !== masterProfile.password) {
+      const masterProfile = masterDoc ? masterDoc.data() : {
+        id: 'admin_master',
+        email: 'admin@castellum.se',
+        password: 'password',
+        role: 'Admin',
+        name: 'Systemadministratör'
+      };
+
+      // 2. Validera lösenordet mot registret
+      if (finalPassword !== masterProfile.password) {
         throw new Error("Fel lösenord.");
       }
 
-      // 4. Skapa en sessions-profil kopplad till det anonyma UID:t
+      // 3. Aktivera persistent inloggning (Samma UID varje gång)
+      await setPersistence(auth, browserLocalPersistence);
+
+      // 4. Logga in eller skapa Auth-konto för att få ett stabilt UID
+      let userCredential;
+      try {
+        userCredential = await signInWithEmailAndPassword(auth, finalEmail, finalPassword);
+        console.log("Stabilt inloggad med UID:", userCredential.user.uid);
+      } catch (authError: any) {
+        if (authError.code === 'auth/user-not-found') {
+          // Om användaren finns i registret men inte i Auth, skapa Auth-kontot nu
+          userCredential = await createUserWithEmailAndPassword(auth, finalEmail, finalPassword);
+          console.log("Nytt Auth-konto skapat med stabilt UID:", userCredential.user.uid);
+        } else {
+          throw authError;
+        }
+      }
+
+      const uid = userCredential.user.uid;
+
+      // 5. Uppdatera sessionen i Firestore kopplat till det STABILA UID:t
       await setDoc(doc(db, 'users', uid), {
         role: masterProfile.role,
         name: masterProfile.name,
         email: masterProfile.email,
-        masterId: masterProfileId,
+        masterId: masterDoc ? masterDoc.id : 'admin_master',
         isSession: true,
-        createdAt: new Date().toISOString()
-      });
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
 
-      // 5. Omdirigera
+      // 6. Omdirigera
       router.push(masterProfile.role === 'Admin' ? '/admin' : '/dashboard');
     } catch (error: any) {
       console.error("Inloggningsfel:", error);
-      alert(error.message || "Ett fel uppstod vid inloggning.");
+      toast({
+        title: "Inloggning misslyckades",
+        description: error.message || "Ett oväntat fel uppstod.",
+        variant: "destructive"
+      });
     } finally {
       setIsLoading(false);
     }
