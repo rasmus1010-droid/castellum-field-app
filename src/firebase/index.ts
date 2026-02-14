@@ -31,7 +31,7 @@ export function getSdks(firebaseApp: FirebaseApp) {
     firebaseApp,
     auth: getAuth(firebaseApp),
     firestore: getFirestore(firebaseApp),
-    // Använder standardinställning från firebaseConfig
+    // Använder hinken från konfigurationen automatiskt
     storage: getStorage(firebaseApp)
   };
 }
