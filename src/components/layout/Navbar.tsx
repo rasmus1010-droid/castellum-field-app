@@ -1,7 +1,7 @@
 
 "use client";
 
-import Link from 'link';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Menu, LogOut, User, Building2, Users, GraduationCap, Phone, Settings, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
