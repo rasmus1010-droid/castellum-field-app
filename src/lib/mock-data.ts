@@ -3,8 +3,8 @@ import { Property, Quiz, TechnicalInstallation, UserProfile } from './types';
 
 export const mockEmployees: UserProfile[] = [
   // System Admin
-  { id: 'admin_master', name: 'Systemadministratör', email: 'admin@castellum.se', role: 'Admin', password: '123456', businessArea: 'System', assignedProperties: [] },
-  { id: 'user_master', name: 'Demotekniker', email: 'user@castellum.se', role: 'User', password: '123456', businessArea: 'Sthlm Centralt', assignedProperties: ['sthlm_isotopen_1', 'sthlm_stettin_6'] },
+  { id: 'admin_master', name: 'Systemadministratör', email: 'admin@castellum.se', role: 'Admin', password: 'password', businessArea: 'System', assignedProperties: [] },
+  { id: 'user_master', name: 'Demotekniker', email: 'user@castellum.se', role: 'User', password: 'password', businessArea: 'Sthlm Centralt', assignedProperties: ['sthlm_isotopen_1', 'sthlm_stettin_6'] },
 
   // Sthlm Södra
   { id: 'u_ozlem', name: 'Özlem Balevi', email: 'ozlem.balevi@castellum.se', role: 'User', region: 'Region StockholmNorr', businessArea: 'Sthlm Södra', phone: '+4686023321', mobile: '+46738094321', assignedProperties: [] },
@@ -68,7 +68,7 @@ export const mockEmployees: UserProfile[] = [
   { id: 'u_ake', name: 'Åke Coldenberg', email: 'ake.coldenberg@castellum.se', role: 'User', region: 'Region StockholmNorr', businessArea: 'Sthlm Centralt', phone: '+4686023342', mobile: '+46738094342', assignedProperties: [] },
   { id: 'u_yakup', name: 'Yakup Karadag', email: 'yakup.karadag@castellum.se', role: 'User', region: 'Region StockholmNorr', businessArea: 'Sthlm Centralt', phone: '+4608260026', mobile: '+46708401836', assignedProperties: [] },
   { id: 'u_robin_c', name: 'Robin Claesson', email: 'robin.claesson@castellum.se', role: 'User', region: 'Region StockholmNorr', businessArea: 'Sthlm Centralt', phone: '+4686023360', mobile: '+46763221166', assignedProperties: [] },
-  { id: 'u_rasmus', name: 'Rasmus Persson', email: 'rasmus.persson@castellum.se', role: 'User', region: 'Region StockholmNorr', businessArea: 'Sthlm Centralt', phone: '+468153546', mobile: '+46706825991', assignedProperties: [] },
+  { id: 'u_rasmus', name: 'Rasmus Persson', email: 'rasmus.persson@castellum.se', role: 'Admin', region: 'Region StockholmNorr', businessArea: 'Sthlm Centralt', phone: '+468153546', mobile: '+46706825991', assignedProperties: ['sthlm_isotopen_1', 'sthlm_stettin_6'] },
   { id: 'u_niklas', name: 'Niklas Götlind', email: 'niklas.gotlind@castellum.se', role: 'User', region: 'Region StockholmNorr', businessArea: 'Sthlm Centralt', phone: '+4686023398', mobile: '+46738094398', assignedProperties: [] },
   { id: 'u_maria_a', name: 'Maria Aruste', email: 'maria.aruste@castellum.se', role: 'User', region: 'Region StockholmNorr', businessArea: 'Sthlm Centralt', phone: '+46855105363', mobile: '+46720902983', assignedProperties: [] },
   { id: 'u_magnus', name: 'Magnus Björkquist', email: 'magnus.bjorkquist@castellum.se', role: 'User', region: 'Region StockholmNorr', businessArea: 'Sthlm Centralt', phone: '+4686023338', mobile: '+46738094338', assignedProperties: [] },

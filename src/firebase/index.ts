@@ -9,13 +9,8 @@ import { getStorage } from 'firebase/storage';
 
 export function initializeFirebase() {
   if (!getApps().length) {
-    let firebaseApp;
-    try {
-      firebaseApp = initializeApp(firebaseConfig);
-    } catch (e) {
-      firebaseApp = initializeApp(firebaseConfig);
-    }
-    return getSdks(firebaseApp);
+    const app = initializeApp(firebaseConfig);
+    return getSdks(app);
   }
   return getSdks(getApp());
 }
@@ -25,7 +20,6 @@ export function getSdks(firebaseApp: FirebaseApp) {
     firebaseApp,
     auth: getAuth(firebaseApp),
     firestore: getFirestore(firebaseApp),
-    // Använder default storage för att garantera att reglerna i konsolen matchar anropet
     storage: getStorage(firebaseApp)
   };
 }

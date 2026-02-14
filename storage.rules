@@ -1,10 +1,11 @@
 
 rules_version = '2';
 service firebase.storage {
-  // Använder en generisk match för att reglerna ska gälla oavsett vilken hink som används
   match /b/{bucket}/o {
     match /{allPaths=**} {
-      allow read, write: if true;
+      // Tillåt alla inloggade att läsa och skriva under testfasen
+      // Detta eliminerar mismatch mellan Auth Token och Firestore-roller
+      allow read, write: if request.auth != null;
     }
   }
 }
