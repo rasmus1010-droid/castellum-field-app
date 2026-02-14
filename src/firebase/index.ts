@@ -13,7 +13,6 @@ export function initializeFirebase() {
     try {
       firebaseApp = initializeApp(firebaseConfig);
     } catch (e) {
-      console.error('Firebase initialization failed', e);
       firebaseApp = initializeApp(firebaseConfig);
     }
     return getSdks(firebaseApp);
@@ -26,7 +25,8 @@ export function getSdks(firebaseApp: FirebaseApp) {
     firebaseApp,
     auth: getAuth(firebaseApp),
     firestore: getFirestore(firebaseApp),
-    storage: getStorage(firebaseApp) // Använder automatiskt storageBucket från config
+    // Vi tvingar storage att använda hinken från config för att undvika unauthorized-mismatch
+    storage: getStorage(firebaseApp, firebaseConfig.storageBucket)
   };
 }
 
