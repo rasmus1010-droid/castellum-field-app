@@ -94,7 +94,7 @@ export default function DashboardPage() {
               <p className="text-xs text-muted-foreground">Kontakta din administratör för att få access till dina objekt.</p>
             </div>
           ) : (
-            assignedProps.slice(0, 3).map(prop => {
+            assignedProps.slice(0, 6).map(prop => {
               const hasManualThumbnail = prop.thumbnail && (prop.thumbnail.startsWith('http') || prop.thumbnail.startsWith('data:'));
               const imageUrl = hasManualThumbnail ? prop.thumbnail : `https://picsum.photos/seed/${prop.id}/600/400`;
 
