@@ -3,7 +3,6 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     match /{allPaths=**} {
-      // Helt öppet för att garantera att tekniken fungerar
       allow read, write: if true;
     }
   }

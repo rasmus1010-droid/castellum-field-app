@@ -3,16 +3,26 @@
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getAuth, setPersistence, browserLocalPersistence } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
 export function initializeFirebase() {
+  let app: FirebaseApp;
   if (!getApps().length) {
-    const app = initializeApp(firebaseConfig);
-    return getSdks(app);
+    app = initializeApp(firebaseConfig);
+  } else {
+    app = getApp();
   }
-  return getSdks(getApp());
+  
+  const sdks = getSdks(app);
+  
+  // Tvinga persistent session i webbläsaren för att behålla samma UID
+  setPersistence(sdks.auth, browserLocalPersistence)
+    .then(() => console.log("Firebase Auth: Session persistence set to LOCAL"))
+    .catch((err) => console.error("Firebase Auth: Persistence error:", err));
+    
+  return sdks;
 }
 
 export function getSdks(firebaseApp: FirebaseApp) {
@@ -20,7 +30,6 @@ export function getSdks(firebaseApp: FirebaseApp) {
     firebaseApp,
     auth: getAuth(firebaseApp),
     firestore: getFirestore(firebaseApp),
-    // Vi använder standard-hinken från config
     storage: getStorage(firebaseApp)
   };
 }

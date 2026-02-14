@@ -9,7 +9,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore, useUser } from '@/firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, setPersistence, browserLocalPersistence } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
@@ -24,11 +24,9 @@ export default function LandingPage() {
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
 
-  // Om vi redan är inloggade, försök skicka vidare direkt
   useEffect(() => {
     if (!isUserLoading && user) {
-      console.log("Redan inloggad med UID:", user.uid);
-      // Vi behöver veta rollen för att veta var vi ska skicka användaren
+      console.log("Stabilt UID identifierat:", user.uid);
       const checkRole = async () => {
         if (!db) return;
         const docRef = doc(db, 'users', user.uid);
@@ -37,7 +35,6 @@ export default function LandingPage() {
           const role = docSnap.data().role;
           router.push(role === 'Admin' ? '/admin' : '/dashboard');
         } else {
-          // Om profil saknas, skicka till dashboard som fallback
           router.push('/dashboard');
         }
       };
@@ -53,23 +50,17 @@ export default function LandingPage() {
     if (!finalEmail || !finalPassword) return;
     
     setIsLoading(true);
-    console.log("Försöker logga in:", finalEmail);
+    console.log("Loggar in användare:", finalEmail);
     
     try {
-      if (!db) throw new Error("Databasen är inte tillgänglig.");
-
-      // Säkerställ persistent session
-      await setPersistence(auth, browserLocalPersistence);
-
       let userCredential;
       try {
-        // 1. Försök logga in
+        // Försök logga in befintlig användare (ger samma UID)
         userCredential = await signInWithEmailAndPassword(auth, finalEmail, finalPassword);
         console.log("Inloggning lyckades. UID:", userCredential.user.uid);
       } catch (signInError: any) {
-        // 2. Om användaren inte finns, skapa kontot (smidigt för demo)
+        // Skapa kontot endast om det inte finns (första gången)
         if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential') {
-          console.log("Användare hittades inte, skapar nytt konto...");
           userCredential = await createUserWithEmailAndPassword(auth, finalEmail, finalPassword);
           console.log("Nytt konto skapat. UID:", userCredential.user.uid);
         } else {
@@ -77,34 +68,24 @@ export default function LandingPage() {
         }
       }
 
-      const uid = userCredential.user.uid;
+      if (db) {
+        const uid = userCredential.user.uid;
+        const isAdmin = finalEmail === 'admin@castellum.se' || finalEmail.includes('rasmus.persson');
+        
+        await setDoc(doc(db, 'users', uid), {
+          email: finalEmail,
+          role: isAdmin ? 'Admin' : 'User',
+          name: finalEmail.split('@')[0],
+          masterId: uid,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+      }
 
-      // Bestäm roll baserat på e-post
-      const isAdmin = finalEmail === 'admin@castellum.se' || finalEmail.includes('rasmus.persson');
-      const role = isAdmin ? 'Admin' : 'User';
-
-      // Spara/uppdatera profilen i Firestore
-      await setDoc(doc(db, 'users', uid), {
-        email: finalEmail,
-        role: role,
-        name: finalEmail.split('@')[0],
-        isSession: false,
-        masterId: uid,
-        updatedAt: new Date().toISOString()
-      }, { merge: true });
-
-      toast({
-        title: "Inloggad",
-        description: `Välkommen ${finalEmail}! UID: ${uid.substring(0, 5)}...`,
-      });
-
-      router.push(role === 'Admin' ? '/admin' : '/dashboard');
-      
     } catch (error: any) {
       console.error("Inloggningsfel:", error);
       toast({
         title: "Inloggning misslyckades",
-        description: error.message || "Kontrollera dina uppgifter.",
+        description: error.message,
         variant: "destructive"
       });
     } finally {
@@ -125,13 +106,7 @@ export default function LandingPage() {
       <header className="container mx-auto py-8 px-4 flex justify-between items-center">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 flex-shrink-0 relative">
-            <Image 
-              src="/logga.png"
-              alt="Castellum Logo" 
-              width={32}
-              height={32}
-              className="object-contain"
-            />
+            <Image src="/logga.png" alt="Castellum Logo" width={32} height={32} className="object-contain" />
           </div>
           <span className="font-headline font-bold text-2xl text-[#12332e] tracking-tighter uppercase">DRIFTKARTAN</span>
         </div>
@@ -144,41 +119,26 @@ export default function LandingPage() {
               Teknisk precision i din <span className="text-[#12332e]">fastighetsdrift.</span>
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed">
-              Driftkartan är Castellums portal för teknisk dokumentation, interaktiva ritningar och utbildning.
+              Portal för teknisk dokumentation, interaktiva ritningar och utbildning.
             </p>
           </div>
 
           <Card className="shadow-xl border-none ring-1 ring-border bg-white">
             <CardHeader className="space-y-1">
               <CardTitle className="text-2xl font-headline font-bold text-[#12332e]">Logga in</CardTitle>
-              <CardDescription>
-                Använd din Castellum-e-post för att fortsätta.
-              </CardDescription>
+              <CardDescription>Använd din Castellum-e-post.</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={(e) => handleLogin(e)} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-[#12332e] font-semibold">E-post</Label>
-                  <Input 
-                    id="email" 
-                    type="email" 
-                    placeholder="namn@castellum.se" 
-                    required 
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
+                  <Label htmlFor="email">E-post</Label>
+                  <Input id="email" type="email" placeholder="namn@castellum.se" value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="password" className="text-[#12332e] font-semibold">Lösenord</Label>
-                  <Input 
-                    id="password" 
-                    type="password" 
-                    required 
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
+                  <Label htmlFor="password">Lösenord</Label>
+                  <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
                 </div>
-                <Button type="submit" className="w-full bg-[#12332e] hover:bg-[#12332e]/90" disabled={isLoading}>
+                <Button type="submit" className="w-full bg-[#12332e]" disabled={isLoading}>
                   {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Logga in"}
                   {!isLoading && <ArrowRight className="ml-2 h-4 w-4" />}
                 </Button>
@@ -186,27 +146,17 @@ export default function LandingPage() {
             </CardContent>
             <CardFooter className="flex flex-col space-y-4 pt-0">
               <div className="relative w-full">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t border-muted"></span>
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-white px-2 text-muted-foreground">Snabbval för demo</span>
-                </div>
+                <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-muted"></span></div>
+                <div className="relative flex justify-center text-xs uppercase"><span className="bg-white px-2 text-muted-foreground">Demo</span></div>
               </div>
               <div className="grid grid-cols-2 gap-2 w-full">
-                <Button variant="outline" size="sm" onClick={() => handleLogin(undefined, 'user@castellum.se')} disabled={isLoading}>Tekniker</Button>
-                <Button variant="outline" size="sm" onClick={() => handleLogin(undefined, 'rasmus.persson@castellum.se')} disabled={isLoading}>Rasmus (Admin)</Button>
+                <Button variant="outline" size="sm" onClick={() => handleLogin(undefined, 'user@castellum.se')}>Tekniker</Button>
+                <Button variant="outline" size="sm" onClick={() => handleLogin(undefined, 'rasmus.persson@castellum.se')}>Rasmus (Admin)</Button>
               </div>
             </CardFooter>
           </Card>
         </div>
       </main>
-
-      <footer className="py-8 border-t bg-white mt-auto">
-        <div className="container mx-auto px-4 text-sm text-muted-foreground text-center">
-          <p>© 2024 Castellum Fastigheter AB. Driftkartan v1.0.5</p>
-        </div>
-      </footer>
     </div>
   );
 }
