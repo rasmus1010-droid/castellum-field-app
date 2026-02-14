@@ -103,7 +103,9 @@ export default function AdminEditProperty() {
     const file = e.target.files?.[0];
     if (!file || !formData || !storage || !id) return;
 
-    // Kontrollera storlek
+    console.log("DEBUG: Startar uppladdning för", file.name);
+
+    // Kontrollera storlek (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
       toast({ title: "För stor fil", description: "Filen får max vara 5MB stor.", variant: "destructive" });
       return;
@@ -117,14 +119,14 @@ export default function AdminEditProperty() {
       const storagePath = `properties/${id}/${type}/${timestamp}_${file.name}`;
       const fileRef = ref(storage, storagePath);
       
-      console.log("Försöker ladda upp till:", storagePath);
+      console.log("DEBUG: Försöker ladda upp till:", storagePath);
       
       // Genomför uppladdningen
       const snapshot = await uploadBytes(fileRef, file);
-      console.log("Uppladdning klar, hämtar URL...");
+      console.log("DEBUG: Uppladdning klar, hämtar URL...");
       
       const downloadURL = await getDownloadURL(snapshot.ref);
-      console.log("URL hämtad:", downloadURL);
+      console.log("DEBUG: URL hämtad:", downloadURL);
 
       const newFile = {
         name: file.name,
@@ -153,6 +155,7 @@ export default function AdminEditProperty() {
       });
     } finally {
       setIsProcessingFile(false);
+      // Rensa input så samma fil kan väljas igen
       if (e.target) e.target.value = '';
     }
   };
