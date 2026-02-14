@@ -12,7 +12,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ArrowLeft, Save, FileText, Upload, Loader2, Search, Check, ChevronsUpDown, X, ImageIcon, ImagePlus, AlertCircle } from 'lucide-react';
 import { collection, doc } from 'firebase/firestore';
-import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser } from '@/firebase';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { useFirestore, useCollection, useDoc, useMemoFirebase, useUser, useStorage } from '@/firebase';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -23,6 +24,7 @@ export default function AdminEditProperty() {
   const router = useRouter();
   const { id } = useParams();
   const db = useFirestore();
+  const storage = useStorage();
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
@@ -97,9 +99,9 @@ export default function AdminEditProperty() {
     }, 500);
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, type: 'floorPlan' | 'other') => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'floorPlan' | 'other') => {
     const file = e.target.files?.[0];
-    if (!file || !formData) return;
+    if (!file || !formData || !storage || !id) return;
 
     // Kontrollera begränsningar
     if (type === 'floorPlan' && formData.floorPlanFiles.length >= 10) {
@@ -111,19 +113,21 @@ export default function AdminEditProperty() {
       return;
     }
 
-    // Kontrollera filstorlek (max 300KB för att rymmas i Firestore)
-    if (file.size > 300 * 1024) {
-      toast({ title: "För stor fil", description: "Filen får max vara 300KB stor.", variant: "destructive" });
+    // Kontrollera filstorlek (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "För stor fil", description: "Filen får max vara 5MB stor.", variant: "destructive" });
       return;
     }
 
     setIsProcessingFile(true);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64 = event.target?.result as string;
+    try {
+      const fileRef = ref(storage, `properties/${id}/${type}/${Date.now()}_${file.name}`);
+      const snapshot = await uploadBytes(fileRef, file);
+      const downloadURL = await getDownloadURL(snapshot.ref);
+
       const newFile = {
         name: file.name,
-        url: base64
+        url: downloadURL
       };
 
       if (type === 'floorPlan') {
@@ -134,12 +138,16 @@ export default function AdminEditProperty() {
       } else {
         setFormData({
           ...formData,
-          otherDocsFiles: [newFile] // Ersätter om det redan fanns en
+          otherDocsFiles: [newFile]
         });
       }
+      toast({ title: "Fil uppladdad", description: "Filen har sparats i molnet." });
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast({ title: "Uppladdning misslyckades", description: "Kunde inte spara filen.", variant: "destructive" });
+    } finally {
       setIsProcessingFile(false);
-    };
-    reader.readAsDataURL(file);
+    }
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -281,7 +289,7 @@ export default function AdminEditProperty() {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Dokumentation & Ritningar</CardTitle>
-              <CardDescription>Max 300KB per fil för snabb laddning.</CardDescription>
+              <CardDescription>Filer upp till 5MB sparas i molnet.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 gap-8">
