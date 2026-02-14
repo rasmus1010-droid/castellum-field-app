@@ -127,7 +127,7 @@ export default function PropertyDetailPage() {
             <TabsList className="bg-muted p-1 flex flex-wrap h-auto">
               <TabsTrigger value="ritningar" className="flex-1">Ritningar</TabsTrigger>
               <TabsTrigger value="ue" className="flex-1">UE-kontakter</TabsTrigger>
-              <TabsTrigger value="colleagues" className="flex-1">Kollegor</TabsTrigger>
+              <TabsTrigger value="colleagues" className="flex-1">Dina kollegor</TabsTrigger>
               <TabsTrigger value="emergency" className="flex-1">Jourinstruktioner</TabsTrigger>
               <TabsTrigger value="notes" className="flex-1">Övrigt</TabsTrigger>
             </TabsList>
@@ -206,7 +206,7 @@ export default function PropertyDetailPage() {
                   <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div>
                       <CardTitle>Dina kollegor</CardTitle>
-                      <CardDescription>Sök efter kontaktuppgifter till Castellums medarbetare.</CardDescription>
+                      <CardDescription>Sök efter medarbetare och kontaktuppgifter</CardDescription>
                     </div>
                     <div className="relative w-full md:w-64">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
