@@ -14,8 +14,12 @@ export default function DashboardPage() {
   const { user, isUserLoading: isAuthLoading } = useUser();
   const db = useFirestore();
 
-  // Vi hämtar Master-profilen direkt via ID som vi sparade i displayName vid inloggning
-  const profileRef = useMemoFirebase(() => (db && user?.displayName) ? doc(db, 'users', user.displayName) : null, [db, user]);
+  // Hämta inloggnings-sessionen för att hitta rätt Master-ID
+  const sessionRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
+  const { data: sessionData, isLoading: isSessionLoading } = useDoc(sessionRef);
+
+  // Hämta Master-profilen baserat på ID från sessionen
+  const profileRef = useMemoFirebase(() => (db && sessionData?.masterId) ? doc(db, 'users', sessionData.masterId) : null, [db, sessionData]);
   const { data: profile, isLoading: isProfileLoading } = useDoc(profileRef);
 
   const propertiesQuery = useMemoFirebase(() => db ? collection(db, 'properties') : null, [db]);
@@ -26,11 +30,10 @@ export default function DashboardPage() {
 
   const assignedProps = useMemo(() => {
     if (!allProperties || !profile?.assignedProperties) return [];
-    // Vi matchar ID:n exakt (viktigt att t.ex. 'sthlm_stettin_6' matchar i både users och properties)
     return allProperties.filter(p => profile.assignedProperties.includes(p.id));
   }, [allProperties, profile]);
 
-  const isLoading = isAuthLoading || isProfileLoading || isPropertiesLoading || isQuizzesLoading;
+  const isLoading = isAuthLoading || isSessionLoading || isProfileLoading || isPropertiesLoading || isQuizzesLoading;
 
   if (isLoading) {
     return (
@@ -50,14 +53,16 @@ export default function DashboardPage() {
           </h1>
           <p className="text-lg text-muted-foreground mt-1">Här är dina tilldelade fastigheter och aktuella utbildningar.</p>
         </div>
-        <Button 
-          asChild 
-          className="bg-[#008766] hover:bg-[#008766]/90 text-white font-bold px-8 h-12 shadow-lg hover:shadow-xl transition-all"
-        >
-          <a href="https://www.castellum.se/hyresgastservice/felanmalan/" target="_blank" rel="noopener noreferrer">
-            Ny Felanmälan
-          </a>
-        </Button>
+        <div className="flex gap-3">
+          <Button 
+            asChild 
+            className="bg-[#008766] hover:bg-[#008766]/90 text-white font-bold px-8 h-12 shadow-lg hover:shadow-xl transition-all"
+          >
+            <a href="https://www.castellum.se/hyresgastservice/felanmalan/" target="_blank" rel="noopener noreferrer">
+              Ny Felanmälan
+            </a>
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">

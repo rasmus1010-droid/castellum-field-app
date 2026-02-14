@@ -1,16 +1,11 @@
 
 import { Property, Quiz, TechnicalInstallation, UserProfile } from './types';
 
-export const mockUser: UserProfile = {
-  id: 'user_1',
-  email: 'drifttekniker@castellum.se',
-  name: 'Anders Andersson',
-  role: 'User',
-  position: 'Teknisk förvaltare',
-  assignedProperties: ['sthlm_isotopen_1', 'sthlm_oskaret_1']
-};
-
 export const mockEmployees: UserProfile[] = [
+  // System Admin
+  { id: 'admin_master', name: 'Systemadministratör', email: 'admin@castellum.se', role: 'Admin', password: '123456', businessArea: 'System', assignedProperties: [] },
+  { id: 'user_master', name: 'Demotekniker', email: 'user@castellum.se', role: 'User', password: '123456', businessArea: 'Sthlm Centralt', assignedProperties: ['sthlm_isotopen_1', 'sthlm_stettin_6'] },
+
   // Sthlm Södra
   { id: 'u_ozlem', name: 'Özlem Balevi', email: 'ozlem.balevi@castellum.se', role: 'User', region: 'Region StockholmNorr', businessArea: 'Sthlm Södra', phone: '+4686023321', mobile: '+46738094321', assignedProperties: [] },
   { id: 'u_yasin', name: 'Yasin Karadag', email: 'yasin.karadag@castellum.se', role: 'User', region: 'Region StockholmNorr', businessArea: 'Sthlm Södra', phone: '+4686023374', mobile: '+46738094374', assignedProperties: [] },
@@ -100,7 +95,7 @@ const createProperty = (id: string, name: string, address: string, city: string,
   city,
   businessArea,
   district: city,
-  thumbnail: `/properties/${id}.jpg`,
+  thumbnail: '',
   personnel: {
     propertyManager: 'u_niyazi',
     technicalManager: 'u_rasmus',
@@ -108,7 +103,9 @@ const createProperty = (id: string, name: string, address: string, city: string,
     commercialManager: 'u_anna_s',
     assistantCommercialManager: ''
   },
-  floorPlans: []
+  floorPlans: [],
+  floorPlanFiles: [],
+  otherDocsFiles: []
 });
 
 export const mockProperties: Property[] = [

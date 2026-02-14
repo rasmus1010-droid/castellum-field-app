@@ -29,20 +29,38 @@ export default function LandingPage() {
     setIsLoading(true);
     
     try {
-      // 1. Sök efter Master-profilen som admin skapat
+      // 1. Sök efter Master-profilen i databasen
       const q = query(collection(db, 'users'), where('email', '==', finalEmail));
       const querySnapshot = await getDocs(q);
       
-      if (querySnapshot.empty) {
-        alert("Användaren hittades inte. Kontakta en administratör.");
-        setIsLoading(false);
-        return;
+      let masterProfile: any = null;
+      let masterProfileId: string = '';
+
+      if (!querySnapshot.empty) {
+        masterProfile = querySnapshot.docs[0].data();
+        masterProfileId = querySnapshot.docs[0].id;
+      } else {
+        // BOOTSTRAP: Om ingen admin finns alls i databasen, tillåt admin@castellum.se med lösenord 123456
+        if (finalEmail === 'admin@castellum.se' && (password === '123456' || overrideEmail)) {
+          masterProfile = {
+            id: 'admin_master',
+            email: 'admin@castellum.se',
+            password: '123456',
+            role: 'Admin',
+            name: 'Systemadministratör'
+          };
+          masterProfileId = 'admin_master';
+          
+          // Skapa master-profilen direkt om den saknas (bootstrap)
+          await setDoc(doc(db, 'users', 'admin_master'), masterProfile);
+        } else {
+          alert("Användaren hittades inte. Om det är första gången du använder systemet, använd admin@castellum.se / 123456.");
+          setIsLoading(false);
+          return;
+        }
       }
 
-      const masterProfile = querySnapshot.docs[0].data();
-      const masterProfileId = querySnapshot.docs[0].id;
-
-      // 2. Kontrollera lösenord (om det inte är en demo-inloggning via knapparna)
+      // 2. Kontrollera lösenord (om det inte är en demo-inloggning)
       if (!overrideEmail && password !== masterProfile.password) {
         alert("Fel lösenord.");
         setIsLoading(false);
@@ -53,8 +71,8 @@ export default function LandingPage() {
       const userCredential = await signInAnonymously(auth);
       const uid = userCredential.user.uid;
       
-      // 4. Skapa ett sessions-dokument vid användarens UID så att säkerhetsreglerna (Rules) fungerar
-      // Detta dokument innehåller rollen som krävs för att få skriva till databasen.
+      // 4. Skapa ett sessions-dokument vid användarens UID
+      // Detta är kritiskt för att säkerhetsreglerna ska se din roll
       await setDoc(doc(db, 'users', uid), {
         role: masterProfile.role,
         name: masterProfile.name,
@@ -64,7 +82,7 @@ export default function LandingPage() {
         createdAt: new Date().toISOString()
       });
 
-      // 5. Spara Master-ID i sessionens displayName för enkel åtkomst i UI:t
+      // 5. Spara Master-ID i sessionens displayName för snabb åtkomst
       await updateProfile(userCredential.user, { 
         displayName: masterProfileId 
       });
@@ -77,7 +95,7 @@ export default function LandingPage() {
       }
     } catch (error) {
       console.error("Inloggningsfel:", error);
-      alert("Ett fel uppstod vid inloggning.");
+      alert("Ett fel uppstod vid inloggning. Kontrollera nätverket och försök igen.");
     } finally {
       setIsLoading(false);
     }
