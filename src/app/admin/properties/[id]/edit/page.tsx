@@ -118,10 +118,16 @@ export default function AdminEditProperty() {
     }
 
     setIsProcessingFile(true);
+    toast({ title: "Laddar upp...", description: "Filen skickas till molnet." });
+
     try {
-      const fileRef = ref(storage, `properties/${id}/${type}/${Date.now()}_${file.name}`);
+      const storagePath = `properties/${id}/${type}/${Date.now()}_${file.name}`;
+      const fileRef = ref(storage, storagePath);
+      
+      console.log("Starting upload to:", storagePath);
       const snapshot = await uploadBytes(fileRef, file);
       const downloadURL = await getDownloadURL(snapshot.ref);
+      console.log("Upload complete. URL:", downloadURL);
 
       const newFile = {
         name: file.name,
@@ -129,22 +135,27 @@ export default function AdminEditProperty() {
       };
 
       if (type === 'floorPlan') {
-        setFormData({
-          ...formData,
-          floorPlanFiles: [...formData.floorPlanFiles, newFile]
-        });
+        setFormData((prev: any) => ({
+          ...prev,
+          floorPlanFiles: [...prev.floorPlanFiles, newFile]
+        }));
       } else {
-        setFormData({
-          ...formData,
+        setFormData((prev: any) => ({
+          ...prev,
           otherDocsFiles: [newFile]
-        });
+        }));
       }
       toast({ title: "Fil uppladdad", description: "Filen har sparats i molnet." });
-    } catch (error) {
-      console.error("Upload error:", error);
-      toast({ title: "Uppladdning misslyckades", description: "Kunde inte spara filen.", variant: "destructive" });
+    } catch (error: any) {
+      console.error("Detailed upload error:", error);
+      toast({ 
+        title: "Uppladdning misslyckades", 
+        description: error.message || "Kunde inte spara filen. Kontrollera att Storage är aktiverat.", 
+        variant: "destructive" 
+      });
     } finally {
       setIsProcessingFile(false);
+      if (e.target) e.target.value = ''; // Reset input
     }
   };
 
@@ -261,6 +272,7 @@ export default function AdminEditProperty() {
                         src={formData.thumbnail} 
                         alt="Preview" 
                         fill 
+                        sizes="(max-width: 768px) 100vw, 50vw"
                         className="object-cover"
                         unoptimized={formData.thumbnail.startsWith('data:')}
                       />

@@ -11,9 +11,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ArrowLeft, Save, FileText, Upload, Loader2, Search, Check, ChevronsUpDown, X, ImageIcon, ImagePlus } from 'lucide-react';
-import { collection } from 'firebase/firestore';
-import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection, addDoc } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { useFirestore, useCollection, useMemoFirebase, useUser, useStorage } from '@/firebase';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -22,6 +22,7 @@ import { useToast } from '@/hooks/use-toast';
 export default function AdminAddProperty() {
   const router = useRouter();
   const db = useFirestore();
+  const storage = useStorage();
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
@@ -69,29 +70,33 @@ export default function AdminAddProperty() {
     return [...allUsers].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   }, [allUsers]);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!db || !user || !formData.name) return;
     setIsSaving(true);
     
-    addDocumentNonBlocking(collection(db, 'properties'), {
-      ...formData,
-      createdAt: new Date().toISOString(),
-      createdBy: user.uid
-    });
+    try {
+      await addDoc(collection(db, 'properties'), {
+        ...formData,
+        createdAt: new Date().toISOString(),
+        createdBy: user.uid
+      });
 
-    toast({
-      title: "Fastighet skapad",
-      description: "Fastigheten har lagts till i registret.",
-    });
+      toast({
+        title: "Fastighet skapad",
+        description: "Fastigheten har lagts till i registret.",
+      });
 
-    setTimeout(() => {
       router.push('/admin/properties');
-    }, 500);
+    } catch (error) {
+      console.error("Save error:", error);
+      toast({ title: "Kunde inte spara", description: "Ett fel uppstod.", variant: "destructive" });
+      setIsSaving(false);
+    }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, type: 'floorPlan' | 'other') => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'floorPlan' | 'other') => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || !storage) return;
 
     if (type === 'floorPlan' && formData.floorPlanFiles.length >= 10) {
       toast({ title: "Gräns nådd", description: "Max 10 planritningar tillåtna.", variant: "destructive" });
@@ -102,34 +107,50 @@ export default function AdminAddProperty() {
       return;
     }
 
-    if (file.size > 300 * 1024) {
-      toast({ title: "För stor fil", description: "Filen får max vara 300KB stor.", variant: "destructive" });
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "För stor fil", description: "Filen får max vara 5MB stor.", variant: "destructive" });
       return;
     }
 
     setIsProcessingFile(true);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64 = event.target?.result as string;
+    toast({ title: "Laddar upp...", description: "Filen skickas till molnet." });
+
+    try {
+      const tempId = Math.random().toString(36).substring(7);
+      const storagePath = `temp_uploads/${tempId}/${file.name}`;
+      const fileRef = ref(storage, storagePath);
+      
+      const snapshot = await uploadBytes(fileRef, file);
+      const downloadURL = await getDownloadURL(snapshot.ref);
+
       const newFile = {
         name: file.name,
-        url: base64
+        url: downloadURL
       };
 
       if (type === 'floorPlan') {
-        setFormData({
-          ...formData,
-          floorPlanFiles: [...formData.floorPlanFiles, newFile]
-        });
+        setFormData(prev => ({
+          ...prev,
+          floorPlanFiles: [...prev.floorPlanFiles, newFile]
+        }));
       } else {
-        setFormData({
-          ...formData,
+        setFormData(prev => ({
+          ...prev,
           otherDocsFiles: [newFile]
-        });
+        }));
       }
+      toast({ title: "Fil uppladdad", description: "Filen är redo att sparas." });
+    } catch (error: any) {
+      console.error("Upload error:", error);
+      toast({ 
+        title: "Uppladdning misslyckades", 
+        description: error.message || "Kunde inte ladda upp filen.", 
+        variant: "destructive" 
+      });
+    } finally {
       setIsProcessingFile(false);
-    };
-    reader.readAsDataURL(file);
+      if (e.target) e.target.value = '';
+    }
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -237,7 +258,14 @@ export default function AdminAddProperty() {
                 <div className="flex flex-col gap-4">
                   {formData.thumbnail && (
                     <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-muted border">
-                      <Image src={formData.thumbnail} alt="Preview" fill className="object-cover" unoptimized={formData.thumbnail.startsWith('data:')} />
+                      <Image 
+                        src={formData.thumbnail} 
+                        alt="Preview" 
+                        fill 
+                        sizes="(max-width: 768px) 100vw, 50vw"
+                        className="object-cover" 
+                        unoptimized={formData.thumbnail.startsWith('data:')} 
+                      />
                       <Button variant="destructive" size="icon" className="absolute top-2 right-2 h-8 w-8" onClick={() => setFormData({...formData, thumbnail: ''})}>
                         <X className="h-4 w-4" />
                       </Button>
@@ -256,7 +284,7 @@ export default function AdminAddProperty() {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Dokumentation & Ritningar</CardTitle>
-              <CardDescription>Max 300KB per fil.</CardDescription>
+              <CardDescription>Max 5MB per fil.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 gap-8">
@@ -266,7 +294,8 @@ export default function AdminAddProperty() {
                     <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
                     <input type="file" hidden ref={floorPlanInputRef} onChange={(e) => handleFileUpload(e, 'floorPlan')} accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
                     <Button size="sm" variant="outline" className="gap-2" onClick={() => floorPlanInputRef.current?.click()} disabled={formData.floorPlanFiles.length >= 10 || isProcessingFile}>
-                      <Upload className="h-4 w-4" /> Välj ritning
+                      {isProcessingFile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                      Välj ritning
                     </Button>
                   </div>
                   <div className="space-y-2">
@@ -290,7 +319,8 @@ export default function AdminAddProperty() {
                     <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
                     <input type="file" hidden ref={otherDocsInputRef} onChange={(e) => handleFileUpload(e, 'other')} accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" />
                     <Button size="sm" variant="outline" className="gap-2" onClick={() => otherDocsInputRef.current?.click()} disabled={formData.otherDocsFiles.length >= 1 || isProcessingFile}>
-                      <Upload className="h-4 w-4" /> Välj instruktion
+                      {isProcessingFile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                      Välj instruktion
                     </Button>
                   </div>
                   {formData.otherDocsFiles.map((file: any, i: number) => (
