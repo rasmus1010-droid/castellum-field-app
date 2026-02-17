@@ -8,8 +8,8 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth, useFirestore, useUser } from '@/firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, getDoc, collection, query, where, getDocs, setDoc, deleteDoc } from 'firebase/firestore';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, getDoc, collection, query, where, getDocs, setDoc } from 'firebase/firestore';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 
@@ -100,8 +100,6 @@ export default function LandingPage() {
           });
         } catch (createError: any) {
           if (createError.code === 'auth/email-already-in-use') {
-            // Om kontot redan finns men inloggning misslyckades med lösenordet ovan, 
-            // så är det här vi har ett synk-fel. Be användaren kontakta admin för återställning i Auth-konsolen.
             toast({ 
               title: "Inloggningsfel", 
               description: "Kontot finns men lösenordet i inloggningssystemet matchar inte. Kontakta admin för synkronisering.",
@@ -146,11 +144,16 @@ export default function LandingPage() {
         <div className="grid md:grid-cols-2 gap-12 max-w-5xl items-center">
           <div className="space-y-6 text-center md:text-left">
             <h1 className="text-5xl font-headline font-bold text-foreground leading-tight">
-              Teknisk precision i din <span className="text-[#12332e]">fastighetsdrift.</span>
+              Välkommen till <span className="text-[#12332e]">Castellum Field</span>
             </h1>
-            <p className="text-xl text-muted-foreground leading-relaxed">
-              Portal för teknisk dokumentation och utbildning för Castellums medarbetare.
-            </p>
+            <div className="space-y-4">
+              <p className="text-2xl font-bold text-[#12332e] leading-tight">
+                Din dagliga resurs för fastighetsdrift
+              </p>
+              <p className="text-lg text-muted-foreground leading-relaxed max-w-xl">
+                Ritningar, jourinstruktioner, utbildning och felguider – för tekniker och medarbetare som håller Castellums fastigheter i bästa skick.
+              </p>
+            </div>
           </div>
 
           <Card className="shadow-xl border-none ring-1 ring-border bg-white w-full max-w-md mx-auto">
