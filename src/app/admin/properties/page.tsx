@@ -31,8 +31,7 @@ export default function AdminPropertiesList() {
 
   const handleDelete = async (id: string, name: string) => {
     if (!db) return;
-    const confirmed = window.confirm(`Radera fastigheten "${name}"?`);
-    if (!confirmed) return;
+    if (!window.confirm(`Radera fastigheten "${name}"?`)) return;
 
     try {
       await deleteDoc(doc(db, 'properties', id));
@@ -109,7 +108,7 @@ export default function AdminPropertiesList() {
                     <TableCell className="text-sm">{prop.city}</TableCell>
                     <TableCell className="text-sm">{prop.businessArea}</TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-4 items-center">
+                      <div className="flex justify-end gap-2 items-center">
                         <button 
                           type="button"
                           onPointerDown={(e) => {
@@ -117,10 +116,9 @@ export default function AdminPropertiesList() {
                             e.stopPropagation();
                             handleDelete(prop.id, prop.name);
                           }}
-                          onClick={(e) => e.stopPropagation()}
-                          className="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase shadow-sm transition-all active:scale-95"
+                          className="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase shadow-sm transition-all active:scale-95"
                         >
-                          RADERA
+                          Radera
                         </button>
                         <Button variant="ghost" size="icon" asChild title="Redigera" type="button" className="h-8 w-8">
                           <Link href={`/admin/properties/${prop.id}/edit`}>

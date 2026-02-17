@@ -31,8 +31,7 @@ export default function AdminUsersList() {
 
   const handleDelete = async (id: string, name: string) => {
     if (!db) return;
-    const confirmed = window.confirm(`Radera användaren ${name}?`);
-    if (!confirmed) return;
+    if (!window.confirm(`Vill du radera användaren ${name}?`)) return;
 
     try {
       await deleteDoc(doc(db, 'users', id));
@@ -71,7 +70,7 @@ export default function AdminUsersList() {
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center gap-4">
-            <div className="relative flex-1 max-w-sm">
+            <div className="relative flex-1 max-sm:w-full">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input 
                 placeholder="Sök på namn, e-post eller område..." 
@@ -140,7 +139,7 @@ export default function AdminUsersList() {
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-4 items-center">
+                      <div className="flex justify-end gap-2 items-center">
                         <button 
                           type="button"
                           onPointerDown={(e) => {
@@ -148,10 +147,9 @@ export default function AdminUsersList() {
                             e.stopPropagation();
                             handleDelete(u.id, u.name);
                           }}
-                          onClick={(e) => e.stopPropagation()}
-                          className="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase shadow-sm transition-all active:scale-95"
+                          className="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase shadow-sm transition-all active:scale-95"
                         >
-                          RADERA
+                          Radera
                         </button>
                         <Button variant="ghost" size="icon" asChild title="Redigera" type="button" className="h-8 w-8">
                           <Link href={`/admin/users/${u.id}/edit`}>

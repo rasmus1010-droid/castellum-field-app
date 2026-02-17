@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2 } from 'lucide-react';
+import { Plus, Search, Edit2, ArrowLeft, Loader2 } from 'lucide-react';
 import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import Link from 'next/link';
@@ -33,8 +33,7 @@ export default function AdminUEContacts() {
 
   const handleDelete = async (id: string, name: string) => {
     if (!db) return;
-    const confirmed = window.confirm(`Är du säker på att du vill ta bort UE-listan "${name}"?`);
-    if (!confirmed) return;
+    if (!window.confirm(`Är du säker på att du vill ta bort UE-listan "${name}"?`)) return;
 
     try {
       await deleteDoc(doc(db, 'ue_contact_lists', id));
@@ -96,7 +95,7 @@ export default function AdminUEContacts() {
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           ) : filteredLists.length === 0 ? (
-            <div className="text-center p-12 border-2 border-dashed rounded-xl text-muted-foreground">
+            <div className="text-center py-12 border-2 border-dashed rounded-xl text-muted-foreground">
               {filterText ? "Inga matchande listor hittades." : "Inga UE-listor hittades."}
             </div>
           ) : (
@@ -110,18 +109,17 @@ export default function AdminUEContacts() {
                     </CardDescription>
                   </div>
                   <div className="flex gap-2">
-                    <Button 
+                    <button 
                       type="button"
-                      variant="destructive" 
-                      size="sm" 
                       onPointerDown={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
                         handleDelete(list.id, list.name);
                       }}
+                      className="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase shadow-sm active:scale-95 transition-all"
                     >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                      Radera
+                    </button>
                     <Button variant="secondary" size="sm" className="bg-white/10 hover:bg-white/20 border-none text-white" asChild type="button">
                       <Link href={`/admin/ue-contacts/${list.id}/edit`}>
                         <Edit2 className="h-4 w-4" />
