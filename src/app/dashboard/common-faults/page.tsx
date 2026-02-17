@@ -5,7 +5,7 @@ import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { AlertCircle, Loader2, Info, CheckCircle2, ChevronRight } from 'lucide-react';
+import { AlertCircle, Loader2, Info } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
 export default function UserCommonFaultsPage() {
@@ -80,9 +80,11 @@ export default function UserCommonFaultsPage() {
                         <CardContent className="pt-4">
                           <div className="prose prose-slate prose-sm max-w-none text-muted-foreground">
                             <div className="mb-2 font-bold text-[10px] uppercase tracking-wider text-primary">Rekommenderad åtgärd:</div>
-                            <ReactMarkdown className="prose-headings:text-primary prose-strong:text-primary prose-ul:list-decimal prose-li:my-1">
-                              {fault.actions}
-                            </ReactMarkdown>
+                            <div className="prose prose-sm prose-slate max-w-none">
+                              <ReactMarkdown>
+                                {fault.actions}
+                              </ReactMarkdown>
+                            </div>
                           </div>
                         </CardContent>
                       </Card>
