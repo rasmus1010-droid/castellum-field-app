@@ -58,6 +58,15 @@ export default function PropertyDetailPage() {
 
   const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(property.address + ', ' + property.city)}`;
 
+  // Definiera alla möjliga roller för att kunna filtrera dem
+  const personnelData = [
+    { label: 'Fastighetsansvarig', id: property.personnel?.propertyManager },
+    { label: 'Teknisk förvaltare', id: property.personnel?.technicalManager },
+    { label: 'Bitr. teknisk förvaltare', id: property.personnel?.assistantTechnicalManager },
+    { label: 'Kommersiell förvaltare', id: property.personnel?.commercialManager },
+    { label: 'Bitr. kommersiell förvaltare', id: property.personnel?.assistantCommercialManager }
+  ].filter(p => p.id && p.id.trim() !== '');
+
   return (
     <div className="space-y-6 pb-20">
       <div className="flex items-center gap-4">
@@ -123,17 +132,17 @@ export default function PropertyDetailPage() {
                 <h4 className="text-sm font-bold text-primary uppercase flex items-center gap-2">
                   <User className="h-4 w-4" /> Ansvarig Personal
                 </h4>
-                <div className="space-y-2">
-                  {[
-                    { label: 'Fastighetsansvarig', name: getEmployeeName(property.personnel?.propertyManager) },
-                    { label: 'Teknisk förvaltare', name: getEmployeeName(property.personnel?.technicalManager) },
-                    { label: 'Kommersiell förvaltare', name: getEmployeeName(property.personnel?.commercialManager) }
-                  ].map((p, i) => (
-                    <div key={i} className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">{p.label}:</span>
-                      <span className="font-semibold text-primary">{p.name}</span>
-                    </div>
-                  ))}
+                <div className="space-y-3">
+                  {personnelData.length > 0 ? (
+                    personnelData.map((p, i) => (
+                      <div key={i} className="flex flex-col border-b border-muted last:border-0 pb-2 last:pb-0">
+                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight">{p.label}</span>
+                        <span className="font-semibold text-primary text-sm">{getEmployeeName(p.id)}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-xs italic text-muted-foreground">Ingen personal angiven.</p>
+                  )}
                 </div>
               </div>
             </CardContent>
