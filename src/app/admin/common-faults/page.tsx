@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -6,9 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -29,15 +29,32 @@ export default function AdminCommonFaultsList() {
   const faultsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'common_faults') : null, [db, user]);
   const { data: faults, isLoading: isCollectionLoading } = useCollection(faultsQuery);
 
-  const handleDelete = (id: string, title: string) => {
-    if (!db || !window.confirm(`Är du säker på att du vill ta bort felet "${title}"?`)) return;
-    deleteDocumentNonBlocking(doc(db, 'common_faults', id));
-    toast({ title: "Fel raderat", description: `"${title}" har tagits bort.` });
+  const handleDelete = async (id: string, title: string) => {
+    if (!db) return;
+    
+    const confirmed = window.confirm(`Är du säker på att du vill ta bort felet "${title}" permanent?`);
+    if (!confirmed) return;
+
+    try {
+      // Vi använder await här för att säkerställa att vi kan visa en bekräftelse till användaren
+      await deleteDoc(doc(db, 'common_faults', id));
+      toast({ 
+        title: "Fel raderat", 
+        description: `"${title}" har tagits bort från biblioteket.` 
+      });
+    } catch (error: any) {
+      console.error("Delete error:", error);
+      toast({ 
+        title: "Kunde inte radera", 
+        description: "Ett fel uppstod vid borttagning. Kontrollera dina behörigheter.", 
+        variant: "destructive" 
+      });
+    }
   };
 
   const filteredFaults = faults?.filter(f => 
-    f.title.toLowerCase().includes(filterText.toLowerCase()) ||
-    f.category.toLowerCase().includes(filterText.toLowerCase())
+    f.title?.toLowerCase().includes(filterText.toLowerCase()) ||
+    f.category?.toLowerCase().includes(filterText.toLowerCase())
   ) || [];
 
   const isLoading = isUserLoading || isCollectionLoading;
@@ -94,7 +111,7 @@ export default function AdminCommonFaultsList() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredFaults.sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title)).map((fault) => (
+                {filteredFaults.sort((a, b) => (a.category || '').localeCompare(b.category || '') || (a.title || '').localeCompare(b.title || '')).map((fault) => (
                   <TableRow key={fault.id} className="hover:bg-muted/50 transition-colors">
                     <TableCell>
                       <AlertCircle className="h-5 w-5 text-accent/60" />
@@ -112,7 +129,12 @@ export default function AdminCommonFaultsList() {
                             <Edit2 className="h-4 w-4 text-muted-foreground" />
                           </Link>
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(fault.id, fault.title)} title="Ta bort">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          onClick={() => handleDelete(fault.id, fault.title)} 
+                          title="Ta bort"
+                        >
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
