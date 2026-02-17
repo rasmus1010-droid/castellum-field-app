@@ -103,7 +103,7 @@ export default function AdminPropertiesList() {
               </TableHeader>
               <TableBody>
                 {filteredProperties.sort((a, b) => a.name.localeCompare(b.name)).map((prop) => (
-                  <TableRow key={prop.id} className="hover:bg-muted/50">
+                  <TableRow key={prop.id} className="hover:bg-muted/50 transition-colors">
                     <TableCell className="font-bold text-primary">{prop.name}</TableCell>
                     <TableCell className="text-sm">{prop.address}</TableCell>
                     <TableCell className="text-sm">{prop.city}</TableCell>
@@ -117,7 +117,8 @@ export default function AdminPropertiesList() {
                             e.stopPropagation();
                             handleDelete(prop.id, prop.name);
                           }}
-                          className="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase"
+                          onClick={(e) => e.stopPropagation()}
+                          className="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase shadow-sm transition-all active:scale-95"
                         >
                           RADERA
                         </button>

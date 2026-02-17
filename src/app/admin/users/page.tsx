@@ -148,7 +148,8 @@ export default function AdminUsersList() {
                             e.stopPropagation();
                             handleDelete(u.id, u.name);
                           }}
-                          className="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase"
+                          onClick={(e) => e.stopPropagation()}
+                          className="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase shadow-sm transition-all active:scale-95"
                         >
                           RADERA
                         </button>

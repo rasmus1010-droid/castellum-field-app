@@ -21,6 +21,7 @@ export default function AdminCommonFaultsList() {
   const router = useRouter();
 
   useEffect(() => {
+    console.log("DEBUG: Komponenten AdminCommonFaultsList har mountat");
     if (!isUserLoading && !user) {
       router.push('/');
     }
@@ -57,6 +58,25 @@ export default function AdminCommonFaultsList() {
 
   return (
     <div className="space-y-6">
+      {/* STEG 1: RÖD TESTKNAPP – BYPASSAR ALL LOGIK */}
+      <div style={{ background: "red", padding: "20px", margin: "20px 0", border: "5px solid black", zIndex: 9999, borderRadius: "12px" }}>
+        <button
+          type="button"
+          style={{ fontSize: "20px", padding: "15px 30px", background: "white", color: "red", fontWeight: "bold", cursor: "pointer" }}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            console.log("RÖD TESTKNAPP – onPointerDown triggad!");
+            alert("Röd testknapp funkar – event når hit! Om du ser detta funkar grund-interaktionen.");
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            console.log("RÖD TESTKNAPP – onClick triggad!");
+          }}
+        >
+          TEST – RÖD KNAPP (Klicka här först)
+        </button>
+      </div>
+
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" asChild type="button">
@@ -118,6 +138,7 @@ export default function AdminCommonFaultsList() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-4 items-center">
+                        {/* STEG 3: APPLICERAR DET FUNGERANDE MÖNSTRET PÅ RIKTIGA KNAPPEN */}
                         <button 
                           type="button"
                           onPointerDown={(e) => {
@@ -125,6 +146,7 @@ export default function AdminCommonFaultsList() {
                             e.stopPropagation();
                             handleDelete(fault.id, fault.title);
                           }}
+                          onClick={(e) => e.stopPropagation()}
                           className="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase shadow-sm transition-all active:scale-95"
                         >
                           RADERA
