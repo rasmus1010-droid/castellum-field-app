@@ -37,9 +37,23 @@ export default function AdminCommonFaultsList() {
   };
 
   const handleSeedDefaults = () => {
-    if (!db || !user) return;
-    if (!window.confirm("Vill du ladda in standardbiblioteket med 30 vanliga fel?")) return;
+    console.log("DEBUG: handleSeedDefaults anropad");
     
+    if (!db) {
+      console.error("DEBUG: Firestore (db) saknas");
+      return;
+    }
+    if (!user) {
+      console.error("DEBUG: Användare (user) saknas");
+      return;
+    }
+
+    if (!window.confirm("Vill du ladda in standardbiblioteket med 30 vanliga fel?")) {
+      console.log("DEBUG: Användaren avbröt importen");
+      return;
+    }
+    
+    console.log("DEBUG: Startar import av 30 fel...");
     setIsImporting(true);
     
     const defaults = [
@@ -75,15 +89,18 @@ export default function AdminCommonFaultsList() {
       { title: 'Dörr går inte att öppna/stänga', category: 'Övriga dagliga fel', description: 'Dörren hakar upp sig eller kärvar', actions: '### Orsak\nSmuts i gångjärn eller feljustering.\n\n### Åtgärder\n1. **Smörj**: Applicera WD-40 eller liknande smörjmedel på gångjärnen.\n\n**Ring specialist:** Om dörren är skev eller kräver justering.' },
       { title: 'Fönstret är fast', category: 'Övriga dagliga fel', description: 'Det går inte att öppna fönstret', actions: '### Orsak\nSmuts i spåren eller fel på låsmekanismen.\n\n### Åtgärder\n1. **Rengör**: Rengör spåren från skräp.\n\n**Ring specialist:** Om handtaget är trasigt.' },
       { title: 'Toalettpapper slut', category: 'Övriga dagliga fel', description: 'Inget papper på toaletten', actions: '### Åtgärder\n1. **Fyll på**: Hämta nytt papper från städ- eller materialförrådet och fyll på behållaren.' },
-      { title: 'Tvål/handdesinfektion slut', category: 'Övriga dagliga fel', description: 'Ingen tvål vid handfatet', actions: '### Åtgärder\n1. **Fyll på**: Fyll på behållaren med ny tvål från förrådet.' },
+      { title: 'Tvål/handdesinfektion slut', category: 'Övriga dagliga fel', description: 'Inget tvål vid handfatet', actions: '### Åtgärder\n1. **Fyll på**: Fyll på behållaren med ny tvål från förrådet.' },
       { title: 'Sopkorg full', category: 'Övriga dagliga fel', description: 'Soporna rinner över', actions: '### Åtgärder\n1. **Töm**: Byt soppåse och bär ut soporna till avsett miljörum.' },
       { title: 'Kylskåp i fikarum varmt', category: 'Övriga dagliga fel', description: 'Kylskåpet håller inte temperaturen', actions: '### Orsak\nDörren har lämnats öppen eller smutsig baksida.\n\n### Åtgärder\n1. **Stäng**: Se till att dörren sluter tätt.\n2. **Rengör**: Rengör kondensorn på baksidan vid behov.\n\n**Ring specialist:** Om kylen fortfarande är varm efter några timmar.' },
       { title: 'Kaffemaskin läcker', category: 'Övriga dagliga fel', description: 'Det rinner vatten under maskinen', actions: '### Orsak\nSliten tätningsring eller felaktigt placerad kanna.\n\n### Åtgärder\n1. **Rengör**: Rengör maskinen och kontrollera kannan.\n\n**Ring specialist:** Om läckaget fortsätter.' },
       { title: 'Dörrkarm slår i', category: 'Övriga dagliga fel', description: 'Dörren slår i karmen vid stängning', actions: '### Orsak\nFeljusterade gångjärn eller temperaturskillnader.\n\n### Åtgärder\n1. **Justera**: Justera gångjärnen med en skruvmejsel för att räta upp dörren.\n\n**Ring specialist:** Om karmen sitter löst.' }
     ];
 
-    defaults.forEach(item => {
-      addDocumentNonBlocking(collection(db, 'common_faults'), {
+    const colRef = collection(db, 'common_faults');
+    
+    defaults.forEach((item, index) => {
+      console.log(`DEBUG: Lägger till objekt ${index + 1}: ${item.title}`);
+      addDocumentNonBlocking(colRef, {
         ...item,
         createdAt: new Date().toISOString(),
         createdBy: user.uid
@@ -93,8 +110,9 @@ export default function AdminCommonFaultsList() {
     toast({ title: "Import startad", description: "30 standardfel läggs nu till i biblioteket." });
     
     setTimeout(() => {
+      console.log("DEBUG: Importprocess avslutad visuellt.");
       setIsImporting(false);
-    }, 2000);
+    }, 3000);
   };
 
   const filteredFaults = faults?.filter(f => 
@@ -114,7 +132,15 @@ export default function AdminCommonFaultsList() {
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Vanliga fel & åtgärder</h1>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={handleSeedDefaults} disabled={isImporting} className="gap-2">
+          <Button 
+            variant="outline" 
+            onClick={() => {
+              console.log("DEBUG: Knapp klickad direkt i onClick!");
+              handleSeedDefaults();
+            }} 
+            disabled={isImporting} 
+            className="gap-2"
+          >
             {isImporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
             Ladda in standardbiblioteket
           </Button>
