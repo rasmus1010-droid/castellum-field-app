@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
+import { Plus, Search, Edit2, ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
 import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import Link from 'next/link';
@@ -32,16 +32,18 @@ export default function AdminCommonFaultsList() {
   const handleDelete = async (id: string, title: string) => {
     if (!db) return;
     
-    // Vi använder window.confirm men triggar raderingen direkt i komponenten
-    const confirmed = window.confirm(`Är du säker på att du vill ta bort "${title}"?`);
+    // Vi använder window.confirm men med onPointerDown för att fånga klicket tidigt
+    const confirmed = window.confirm(`Säker på att radera "${title}"?`);
     if (!confirmed) return;
 
     try {
+      console.log("DEBUG: Försöker radera ID:", id);
       const docRef = doc(db, 'common_faults', id);
       await deleteDoc(docRef);
+      console.log("DEBUG: Radering lyckades");
       toast({ title: "Borttaget", description: `"${title}" har raderats.` });
     } catch (error: any) {
-      console.error("Raderingsfel:", error);
+      console.error("DEBUG: Raderingsfel:", error);
       toast({ title: "Fel vid radering", description: error.message, variant: "destructive" });
     }
   };
@@ -115,22 +117,19 @@ export default function AdminCommonFaultsList() {
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button 
+                      <div className="flex justify-end gap-4 items-center">
+                        <button 
                           type="button"
-                          variant="ghost" 
-                          size="icon" 
                           onPointerDown={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
                             handleDelete(fault.id, fault.title);
                           }}
-                          className="text-destructive hover:bg-destructive/10"
-                          title="Ta bort"
+                          className="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase shadow-sm transition-all active:scale-95"
                         >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" asChild title="Redigera" type="button">
+                          RADERA
+                        </button>
+                        <Button variant="ghost" size="icon" asChild title="Redigera" type="button" className="h-8 w-8">
                           <Link href={`/admin/common-faults/${fault.id}/edit`}>
                             <Edit2 className="h-4 w-4 text-muted-foreground" />
                           </Link>

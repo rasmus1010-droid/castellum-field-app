@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, Mail, Lock, UserX } from 'lucide-react';
+import { Plus, Search, Edit2, ArrowLeft, Loader2, Mail, Lock, UserX } from 'lucide-react';
 import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
@@ -31,7 +31,7 @@ export default function AdminUsersList() {
 
   const handleDelete = async (id: string, name: string) => {
     if (!db) return;
-    const confirmed = window.confirm(`Är du säker på att du vill radera användaren ${name}?`);
+    const confirmed = window.confirm(`Radera användaren ${name}?`);
     if (!confirmed) return;
 
     try {
@@ -140,22 +140,19 @@ export default function AdminUsersList() {
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-2 items-center">
-                        <Button 
+                      <div className="flex justify-end gap-4 items-center">
+                        <button 
                           type="button"
-                          variant="ghost" 
-                          size="icon" 
                           onPointerDown={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
                             handleDelete(u.id, u.name);
                           }}
-                          className="text-destructive hover:bg-destructive/10"
-                          title="Ta bort"
+                          className="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase"
                         >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" asChild title="Redigera" type="button">
+                          RADERA
+                        </button>
+                        <Button variant="ghost" size="icon" asChild title="Redigera" type="button" className="h-8 w-8">
                           <Link href={`/admin/users/${u.id}/edit`}>
                             <Edit2 className="h-4 w-4 text-muted-foreground" />
                           </Link>
