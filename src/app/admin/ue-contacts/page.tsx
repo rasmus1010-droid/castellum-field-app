@@ -8,8 +8,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2 } from 'lucide-react';
-import { collection, doc, deleteDoc } from 'firebase/firestore';
+import { collection, doc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -31,33 +32,13 @@ export default function AdminUEContacts() {
   
   const [filterText, setFilterText] = useState('');
 
-  const handleDelete = async (id: string, name: string) => {
-    console.log("DEBUG: Radering av UE-lista startar:", { id, name });
-    
+  const handleDelete = (id: string, name: string) => {
     if (!db) return;
-    
     const confirmed = window.confirm(`Är du säker på att du vill ta bort UE-listan "${name}"?`);
     if (!confirmed) return;
 
-    try {
-      const docRef = doc(db, 'ue_contact_lists', id);
-      console.log("DEBUG: Exekverar deleteDoc mot:", docRef.path);
-      
-      await deleteDoc(docRef);
-      
-      console.log("DEBUG: Radering lyckades!");
-      toast({
-        title: "Lista raderad",
-        description: `"${name}" har tagits bort.`
-      });
-    } catch (error: any) {
-      console.error("DEBUG: RADERINGSFEL (UE List)!", error);
-      toast({
-        variant: "destructive",
-        title: "Kunde inte radera lista",
-        description: `Felkod: ${error.code}. Se konsolen för detaljer.`
-      });
-    }
+    deleteDocumentNonBlocking(doc(db, 'ue_contact_lists', id));
+    toast({ title: "Lista raderad", description: `"${name}" har tagits bort.` });
   };
 
   const filteredLists = lists?.filter(l => 
@@ -71,12 +52,12 @@ export default function AdminUEContacts() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
+          <Button variant="ghost" size="icon" asChild type="button">
             <Link href="/admin"><ArrowLeft className="h-5 w-5" /></Link>
           </Button>
           <h1 className="text-3xl font-headline font-bold text-primary">Kontaktuppgifter UE</h1>
         </div>
-        <Button className="bg-accent" asChild>
+        <Button className="bg-accent" asChild type="button">
           <Link href="/admin/ue-contacts/new">
             <Plus className="mr-2 h-4 w-4" /> Skapa Ny UE-Lista
           </Link>
@@ -126,12 +107,23 @@ export default function AdminUEContacts() {
                     </CardDescription>
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="secondary" size="sm" className="bg-white/10 hover:bg-white/20 border-none text-white" asChild>
+                    <Button 
+                      type="button"
+                      variant="destructive" 
+                      size="sm" 
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleDelete(list.id, list.name);
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                    <Button variant="secondary" size="sm" className="bg-white/10 hover:bg-white/20 border-none text-white" asChild type="button">
                       <Link href={`/admin/ue-contacts/${list.id}/edit`}>
                         <Edit2 className="h-4 w-4" />
                       </Link>
                     </Button>
-                    <Button variant="destructive" size="sm" onClick={() => handleDelete(list.id, list.name)}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">

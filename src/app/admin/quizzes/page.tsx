@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -11,10 +12,12 @@ import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebas
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AdminQuizzesList() {
   const db = useFirestore();
   const { user, isUserLoading } = useUser();
+  const { toast } = useToast();
   const [filterText, setFilterText] = useState('');
   const router = useRouter();
 
@@ -31,8 +34,12 @@ export default function AdminQuizzesList() {
   const { data: installations } = useCollection(installationsQuery);
 
   const handleDelete = (id: string, title: string) => {
-    if (!db || !window.confirm(`Är du säker på att du vill ta bort quizet "${title}"?`)) return;
+    if (!db) return;
+    const confirmed = window.confirm(`Är du säker på att du vill ta bort quizet "${title}"?`);
+    if (!confirmed) return;
+
     deleteDocumentNonBlocking(doc(db, 'quizzes', id));
+    toast({ title: "Quiz raderat", description: `"${title}" har tagits bort.` });
   };
 
   const filteredQuizzes = quizzes?.filter(q => 
@@ -46,12 +53,12 @@ export default function AdminQuizzesList() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
+          <Button variant="ghost" size="icon" asChild type="button">
             <Link href="/admin"><ArrowLeft className="h-5 w-5" /></Link>
           </Button>
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Hantera Quiz & Utbildning</h1>
         </div>
-        <Button className="bg-accent" asChild>
+        <Button className="bg-accent" asChild type="button">
           <Link href="/admin/quizzes/new">
             <Plus className="mr-2 h-4 w-4" /> Nytt Quiz
           </Link>
@@ -124,13 +131,24 @@ export default function AdminQuizzesList() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="icon" asChild title="Redigera">
+                          <Button 
+                            type="button"
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleDelete(quiz.id, quiz.title);
+                            }} 
+                            title="Ta bort"
+                            className="text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" asChild title="Redigera" type="button">
                             <Link href={`/admin/quizzes/${quiz.id}/edit`}>
                               <Edit2 className="h-4 w-4 text-muted-foreground" />
                             </Link>
-                          </Button>
-                          <Button variant="ghost" size="icon" onClick={() => handleDelete(quiz.id, quiz.title)} title="Ta bort">
-                            <Trash2 className="h-4 w-4 text-destructive" />
                           </Button>
                         </div>
                       </TableCell>

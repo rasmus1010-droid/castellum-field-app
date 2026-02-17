@@ -6,9 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, Building2 } from 'lucide-react';
-import { collection, doc, deleteDoc } from 'firebase/firestore';
+import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2 } from 'lucide-react';
+import { collection, doc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -29,33 +30,13 @@ export default function AdminPropertiesList() {
   const propertiesQuery = useMemoFirebase(() => (db && user) ? collection(db, 'properties') : null, [db, user]);
   const { data: properties, isLoading: isCollectionLoading } = useCollection(propertiesQuery);
 
-  const handleDelete = async (id: string, name: string) => {
-    console.log("DEBUG: Radering av fastighet startar:", { id, name });
-    
+  const handleDelete = (id: string, name: string) => {
     if (!db) return;
-    
     const confirmed = window.confirm(`Är du säker på att du vill ta bort fastigheten "${name}"?`);
     if (!confirmed) return;
 
-    try {
-      const docRef = doc(db, 'properties', id);
-      console.log("DEBUG: Exekverar deleteDoc mot:", docRef.path);
-      
-      await deleteDoc(docRef);
-      
-      console.log("DEBUG: Radering lyckades!");
-      toast({
-        title: "Fastighet raderad",
-        description: `"${name}" har tagits bort.`
-      });
-    } catch (error: any) {
-      console.error("DEBUG: RADERINGSFEL (Property)!", error);
-      toast({
-        variant: "destructive",
-        title: "Kunde inte radera fastighet",
-        description: `Felkod: ${error.code}. Se konsolen för detaljer.`
-      });
-    }
+    deleteDocumentNonBlocking(doc(db, 'properties', id));
+    toast({ title: "Fastighet raderad", description: `"${name}" har tagits bort.` });
   };
 
   const filteredProperties = properties?.filter(p => 
@@ -71,12 +52,12 @@ export default function AdminPropertiesList() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
+          <Button variant="ghost" size="icon" asChild type="button">
             <Link href="/admin"><ArrowLeft className="h-5 w-5" /></Link>
           </Button>
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Hantera Fastigheter</h1>
         </div>
-        <Button className="bg-accent" asChild>
+        <Button className="bg-accent" asChild type="button">
           <Link href="/admin/properties/new">
             <Plus className="mr-2 h-4 w-4" /> Lägg till Fastighet
           </Link>
@@ -126,13 +107,24 @@ export default function AdminPropertiesList() {
                     <TableCell className="text-sm">{prop.businessArea}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="icon" asChild title="Redigera">
+                        <Button 
+                          type="button"
+                          variant="ghost" 
+                          size="icon" 
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleDelete(prop.id, prop.name);
+                          }} 
+                          title="Ta bort"
+                          className="text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" asChild title="Redigera" type="button">
                           <Link href={`/admin/properties/${prop.id}/edit`}>
                             <Edit2 className="h-4 w-4 text-muted-foreground" />
                           </Link>
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(prop.id, prop.name)} title="Ta bort">
-                          <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
                     </TableCell>

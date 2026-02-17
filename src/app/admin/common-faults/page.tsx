@@ -7,8 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
-import { collection, doc, deleteDoc } from 'firebase/firestore';
+import { collection, doc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -20,14 +21,6 @@ export default function AdminCommonFaultsList() {
   const [filterText, setFilterText] = useState('');
   const router = useRouter();
 
-  // DEBUG: Kontrollera om komponenten ens laddas in i webbläsaren
-  useEffect(() => {
-    console.log("DEBUG: Komponenten AdminCommonFaultsList har mountat (laddats)");
-    if (typeof window !== 'undefined') {
-      console.log("DEBUG: Window-objektet är tillgängligt");
-    }
-  }, []);
-
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/');
@@ -37,35 +30,13 @@ export default function AdminCommonFaultsList() {
   const faultsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'common_faults') : null, [db, user]);
   const { data: faults, isLoading: isCollectionLoading } = useCollection(faultsQuery);
 
-  const handleDelete = async (id: string, title: string) => {
-    // STEG 1: TOTAL BYPASS - TESTA OM EVENTET ENS TAS EMOT
-    console.log("DEBUG: Klick mottaget för ID:", id);
-    alert(`DEBUG: Klick på RADERA för "${title}" mottaget!`);
-    
-    if (!db) {
-      alert("DEBUG ERROR: Databasen (db) saknas!");
-      return;
-    }
-    
-    const confirmed = window.confirm(`ÄR DU HELT SÄKER? Detta tar bort "${title}" för alltid.`);
-    if (!confirmed) {
-      console.log("DEBUG: Radering avbruten av användare.");
-      return;
-    }
+  const handleDelete = (id: string, title: string) => {
+    if (!db) return;
+    const confirmed = window.confirm(`Är du helt säker på att du vill radera "${title}"?`);
+    if (!confirmed) return;
 
-    try {
-      console.log("DEBUG: Startar deleteDoc mot: common_faults/" + id);
-      const docRef = doc(db, 'common_faults', id);
-      
-      await deleteDoc(docRef);
-      
-      console.log("DEBUG: Radering lyckades i Firestore!");
-      alert("DEBUG SUCCESS: Dokumentet raderat!");
-      toast({ title: "Fel raderat", description: `"${title}" har tagits bort.` });
-    } catch (error: any) {
-      console.error("DEBUG: RADERINGSFEL!", error);
-      alert(`DEBUG FAIL: Kunde inte radera. Kod: ${error.code}. Meddelande: ${error.message}`);
-    }
+    deleteDocumentNonBlocking(doc(db, 'common_faults', id));
+    toast({ title: "Fel raderat", description: `"${title}" har tagits bort.` });
   };
 
   const filteredFaults = (faults || []).filter(f => 
@@ -79,38 +50,16 @@ export default function AdminCommonFaultsList() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
+          <Button variant="ghost" size="icon" asChild type="button">
             <Link href="/admin"><ArrowLeft className="h-5 w-5" /></Link>
           </Button>
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Vanliga fel & åtgärder</h1>
         </div>
-        <div className="flex gap-2">
-          <Button className="bg-accent" asChild>
-            <Link href="/admin/common-faults/new">
-              <Plus className="mr-2 h-4 w-4" /> Nytt fel
-            </Link>
-          </Button>
-        </div>
-      </div>
-
-      {/* FELSÖKNINGS-SEKTION */}
-      <div className="p-4 bg-yellow-100 border-2 border-yellow-400 rounded-lg space-y-4">
-        <div className="flex items-center justify-between">
-          <span className="font-bold text-yellow-800 uppercase text-sm">Felsökningsläge (Steg 3):</span>
-          <button 
-            type="button"
-            onClick={() => {
-              console.log("DEBUG: Testknapp tryckt");
-              alert("TEST OK: Knappar på denna sida fungerar!");
-            }}
-            className="bg-black text-white px-4 py-2 rounded font-bold hover:bg-gray-800 transition-all active:scale-95"
-          >
-            TESTA ALLA KNAPPAR (ALERT)
-          </button>
-        </div>
-        <p className="text-[10px] text-yellow-700">
-          Om du inte ser en alert när du trycker på knappen ovan, eller på "RADERA" i listan nedan, berätta det för mig.
-        </p>
+        <Button className="bg-accent" asChild type="button">
+          <Link href="/admin/common-faults/new">
+            <Plus className="mr-2 h-4 w-4" /> Nytt fel
+          </Link>
+        </Button>
       </div>
 
       <Card>
@@ -160,19 +109,20 @@ export default function AdminCommonFaultsList() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        {/* ULTRASIMPEL RADERINGSKNAPP FÖR DEBUG */}
-                        <button 
+                        <Button 
                           type="button"
+                          variant="ghost" 
+                          size="icon" 
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
                             handleDelete(fault.id, fault.title);
-                          }}
-                          className="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded flex items-center gap-1 text-[10px] font-black transition-all shadow-sm active:scale-95"
+                          }} 
+                          title="Ta bort"
+                          className="text-destructive hover:bg-destructive/10"
                         >
-                          <Trash2 className="h-3 w-3" /> RADERA NU
-                        </button>
-                        
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                         <Button variant="ghost" size="icon" asChild title="Redigera" type="button">
                           <Link href={`/admin/common-faults/${fault.id}/edit`}>
                             <Edit2 className="h-4 w-4 text-muted-foreground" />

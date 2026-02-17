@@ -12,6 +12,7 @@ import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebas
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 const iconMap: Record<string, any> = {
   'El': Zap,
@@ -26,6 +27,7 @@ const iconMap: Record<string, any> = {
 export default function AdminInstallationsList() {
   const db = useFirestore();
   const { user, isUserLoading } = useUser();
+  const { toast } = useToast();
   const [filterText, setFilterText] = useState('');
   const router = useRouter();
 
@@ -39,8 +41,12 @@ export default function AdminInstallationsList() {
   const { data: installations, isLoading: isCollectionLoading } = useCollection(installationsQuery);
 
   const handleDelete = (id: string, title: string) => {
-    if (!db || !window.confirm(`Är du säker på att du vill ta bort installationen "${title}"?`)) return;
+    if (!db) return;
+    const confirmed = window.confirm(`Är du säker på att du vill ta bort installationen "${title}"?`);
+    if (!confirmed) return;
+
     deleteDocumentNonBlocking(doc(db, 'installations', id));
+    toast({ title: "Installation raderad", description: `"${title}" har tagits bort.` });
   };
 
   const filteredInstallations = installations?.filter(i => 
@@ -54,12 +60,12 @@ export default function AdminInstallationsList() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
+          <Button variant="ghost" size="icon" asChild type="button">
             <Link href="/admin"><ArrowLeft className="h-5 w-5" /></Link>
           </Button>
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Tekniska Installationer</h1>
         </div>
-        <Button className="bg-accent" asChild>
+        <Button className="bg-accent" asChild type="button">
           <Link href="/admin/installations/new">
             <Plus className="mr-2 h-4 w-4" /> Ny Installation
           </Link>
@@ -87,7 +93,7 @@ export default function AdminInstallationsList() {
             </div>
           ) : filteredInstallations.length === 0 ? (
             <div className="text-center py-12 border-2 border-dashed rounded-xl text-muted-foreground my-8">
-              {filterText ? "Inga matchande installationer hittades." : "Inga installationer hittades. Använd import-knappen på admin-dashboarden eller skapa en ny."}
+              {filterText ? "Inga matchande installationer hittades." : "Inga installationer hittades."}
             </div>
           ) : (
             <Table>
@@ -119,13 +125,24 @@ export default function AdminInstallationsList() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="icon" asChild title="Redigera">
+                          <Button 
+                            type="button"
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleDelete(inst.id, inst.title);
+                            }} 
+                            title="Ta bort"
+                            className="text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" asChild title="Redigera" type="button">
                             <Link href={`/admin/installations/${inst.id}/edit`}>
                               <Edit2 className="h-4 w-4 text-muted-foreground" />
                             </Link>
-                          </Button>
-                          <Button variant="ghost" size="icon" onClick={() => handleDelete(inst.id, inst.title)} title="Ta bort">
-                            <Trash2 className="h-4 w-4 text-destructive" />
                           </Button>
                         </div>
                       </TableCell>
