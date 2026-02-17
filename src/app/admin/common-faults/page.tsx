@@ -7,9 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -31,19 +30,40 @@ export default function AdminCommonFaultsList() {
   const { data: faults, isLoading: isCollectionLoading } = useCollection(faultsQuery);
 
   const handleDelete = (id: string, title: string) => {
-    if (!db || !id) return;
+    console.log("DEBUG: handleDelete triggad", { id, title });
+    
+    if (!db || !id) {
+      console.error("DEBUG: Kan inte radera - saknar db eller id", { db: !!db, id });
+      return;
+    }
     
     const confirmed = window.confirm(`Är du säker på att du vill ta bort felet "${title}" permanent?`);
-    if (!confirmed) return;
+    if (!confirmed) {
+      console.log("DEBUG: Radering avbruten av användare");
+      return;
+    }
 
-    // Vi använder vår centrala non-blocking funktion för att hantera raderingen stabilt
+    console.log("DEBUG: Initierar radering mot: common_faults/" + id);
+    
     const docRef = doc(db, 'common_faults', id);
-    deleteDocumentNonBlocking(docRef);
-
-    toast({ 
-      title: "Fel raderat", 
-      description: `"${title}" har tagits bort från biblioteket.` 
-    });
+    
+    // Vi kör deleteDoc direkt här för att fånga upp eventuella fel omedelbart för debugging
+    deleteDoc(docRef)
+      .then(() => {
+        console.log("DEBUG: Radering lyckades i Firestore");
+        toast({ 
+          title: "Fel raderat", 
+          description: `"${title}" har tagits bort från biblioteket.` 
+        });
+      })
+      .catch((error) => {
+        console.error("DEBUG: Radering misslyckades!", error);
+        toast({ 
+          variant: "destructive",
+          title: "Kunde inte radera", 
+          description: "Ett fel uppstod: " + error.message 
+        });
+      });
   };
 
   const filteredFaults = (faults || []).filter(f => 

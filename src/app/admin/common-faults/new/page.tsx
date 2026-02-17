@@ -20,8 +20,9 @@ import {
   Heading2, 
   AlertCircle 
 } from 'lucide-react';
-import { collection, addDoc } from 'firebase/firestore';
+import { collection } from 'firebase/firestore';
 import { useFirestore, useUser } from '@/firebase';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import ReactMarkdown from 'react-markdown';
@@ -48,31 +49,27 @@ export default function AdminNewCommonFault() {
     if (!isUserLoading && !user) router.push('/');
   }, [user, isUserLoading, router]);
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!db || !user || !formData.title || !formData.category) {
       toast({ title: "Obligatoriska fält saknas", description: "Vänligen fyll i titel och kategori.", variant: "destructive" });
       return;
     }
     setIsSaving(true);
     
-    try {
-      await addDoc(collection(db, 'common_faults'), {
-        ...formData,
-        createdAt: new Date().toISOString(),
-        createdBy: user.uid
-      });
+    addDocumentNonBlocking(collection(db, 'common_faults'), {
+      ...formData,
+      createdAt: new Date().toISOString(),
+      createdBy: user.uid
+    });
 
-      toast({
-        title: "Fel skapat",
-        description: `"${formData.title}" har lagts till i biblioteket.`,
-      });
+    toast({
+      title: "Fel skapat",
+      description: `"${formData.title}" har lagts till i biblioteket.`,
+    });
 
+    setTimeout(() => {
       router.push('/admin/common-faults');
-    } catch (error) {
-      console.error("Save error:", error);
-      toast({ title: "Kunde inte spara", variant: "destructive" });
-      setIsSaving(false);
-    }
+    }, 500);
   };
 
   const insertText = (before: string, after: string = '') => {
