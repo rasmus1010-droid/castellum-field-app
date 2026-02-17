@@ -1,8 +1,9 @@
+
 "use client";
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Menu, LogOut, User, Building2, Users, GraduationCap, Phone, Settings, Zap, Fingerprint } from 'lucide-react';
+import { Menu, LogOut, User, Building2, Users, GraduationCap, Phone, Settings, Zap, Fingerprint, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -21,7 +22,6 @@ export function Navbar({ role = 'User' }: { role?: string }) {
   const sessionRef = useMemoFirebase(() => (db && user) ? doc(db, 'users', user.uid) : null, [db, user]);
   const { data: sessionData } = useDoc(sessionRef);
 
-  // Om masterId finns (från provisionerad session), använd det. Annars använd Auth UID om det inte är en session.
   const masterId = sessionData?.masterId || (user?.uid && !sessionData?.isSession ? user.uid : null);
   
   const userProfileRef = useMemoFirebase(() => (db && masterId) ? doc(db, 'users', masterId) : null, [db, masterId]);
@@ -45,10 +45,12 @@ export function Navbar({ role = 'User' }: { role?: string }) {
         { href: '/admin/ue-contacts', label: 'UE-kontakter', icon: Phone },
         { href: '/admin/installations', label: 'Installationer', icon: Settings },
         { href: '/admin/quizzes', label: 'Quiz', icon: GraduationCap },
+        { href: '/admin/common-faults', label: 'Vanliga fel', icon: AlertCircle },
       ]
     : [
         { href: '/dashboard/properties', label: 'Mina Fastigheter', icon: Building2 },
         { href: '/dashboard/installations', label: 'Utbildningar och Quiz', icon: GraduationCap },
+        { href: '/dashboard/common-faults', label: 'Vanliga fel & åtgärder', icon: AlertCircle },
       ];
 
   return (

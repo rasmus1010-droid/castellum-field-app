@@ -141,6 +141,19 @@
         }
       },
       "required": ["id", "title", "category"]
+    },
+    "CommonFault": {
+      "title": "CommonFault",
+      "type": "object",
+      "description": "Vanligt förekommande fel och dess åtgärder.",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string", "description": "Symtom eller beskrivning av felet." },
+        "actions": { "type": "string", "description": "Steg-för-steg åtgärder (Markdown)." }
+      },
+      "required": ["id", "title", "category"]
     }
   },
   "auth": {
@@ -166,6 +179,10 @@
     "/installations/{installationId}": {
       "schema": "TechnicalInstallation",
       "description": "Tekniska installationer."
+    },
+    "/common_faults/{faultId}": {
+      "schema": "CommonFault",
+      "description": "Bibliotek över vanliga fel och åtgärder."
     }
   }
 }

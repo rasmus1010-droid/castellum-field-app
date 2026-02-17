@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Building2, Users, GraduationCap, Loader2, Phone, Database, UserPlus, Settings, Zap } from 'lucide-react';
+import { Building2, Users, GraduationCap, Loader2, Phone, Database, UserPlus, Settings, Zap, AlertCircle } from 'lucide-react';
 import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import Link from 'next/link';
@@ -88,6 +88,15 @@ export default function AdminDashboard() {
               <GraduationCap className="h-8 w-8 text-primary mb-2" />
               <CardTitle>Quiz & Utbildning</CardTitle>
               <CardDescription>Hantera frågor, svar och förklaringar.</CardDescription>
+            </CardHeader>
+          </Link>
+        </Card>
+        <Card className="hover:border-accent transition-all cursor-pointer shadow-sm border-accent/20 bg-accent/5" asChild>
+          <Link href="/admin/common-faults">
+            <CardHeader>
+              <AlertCircle className="h-8 w-8 text-accent mb-2" />
+              <CardTitle>Vanliga fel & åtgärder</CardTitle>
+              <CardDescription>Hantera biblioteket för felavhjälpning.</CardDescription>
             </CardHeader>
           </Link>
         </Card>
