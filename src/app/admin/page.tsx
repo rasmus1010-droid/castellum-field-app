@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -91,10 +90,10 @@ export default function AdminDashboard() {
             </CardHeader>
           </Link>
         </Card>
-        <Card className="hover:border-accent transition-all cursor-pointer shadow-sm border-accent/20 bg-accent/5" asChild>
+        <Card className="hover:border-accent transition-all cursor-pointer shadow-sm" asChild>
           <Link href="/admin/common-faults">
             <CardHeader>
-              <AlertCircle className="h-8 w-8 text-accent mb-2" />
+              <AlertCircle className="h-8 w-8 text-primary mb-2" />
               <CardTitle>Vanliga fel & åtgärder</CardTitle>
               <CardDescription>Hantera biblioteket för felavhjälpning.</CardDescription>
             </CardHeader>
