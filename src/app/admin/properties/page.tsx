@@ -1,28 +1,61 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, Building2 } from 'lucide-react';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AdminPropertiesList() {
   const db = useFirestore();
   const { user, isUserLoading } = useUser();
+  const { toast } = useToast();
   const [filterText, setFilterText] = useState('');
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/');
+    }
+  }, [user, isUserLoading, router]);
 
   const propertiesQuery = useMemoFirebase(() => (db && user) ? collection(db, 'properties') : null, [db, user]);
   const { data: properties, isLoading: isCollectionLoading } = useCollection(propertiesQuery);
 
-  const handleDelete = (id: string) => {
-    if (!db || !window.confirm('Är du säker på att du vill ta bort denna fastighet?')) return;
-    deleteDocumentNonBlocking(doc(db, 'properties', id));
+  const handleDelete = async (id: string, name: string) => {
+    console.log("DEBUG: Radering av fastighet startar:", { id, name });
+    
+    if (!db) return;
+    
+    const confirmed = window.confirm(`Är du säker på att du vill ta bort fastigheten "${name}"?`);
+    if (!confirmed) return;
+
+    try {
+      const docRef = doc(db, 'properties', id);
+      console.log("DEBUG: Exekverar deleteDoc mot:", docRef.path);
+      
+      await deleteDoc(docRef);
+      
+      console.log("DEBUG: Radering lyckades!");
+      toast({
+        title: "Fastighet raderad",
+        description: `"${name}" har tagits bort.`
+      });
+    } catch (error: any) {
+      console.error("DEBUG: RADERINGSFEL (Property)!", error);
+      toast({
+        variant: "destructive",
+        title: "Kunde inte radera fastighet",
+        description: `Felkod: ${error.code}. Se konsolen för detaljer.`
+      });
+    }
   };
 
   const filteredProperties = properties?.filter(p => 
@@ -71,7 +104,7 @@ export default function AdminPropertiesList() {
             </div>
           ) : filteredProperties.length === 0 ? (
             <div className="text-center py-12 border-2 border-dashed rounded-xl text-muted-foreground">
-              {filterText ? "Inga matchande fastigheter hittades." : "Inga fastigheter hittades. Lägg till en ny eller använd Seed-knappen på Dashboarden."}
+              {filterText ? "Inga matchande fastigheter hittades." : "Inga fastigheter hittades."}
             </div>
           ) : (
             <Table>
@@ -98,7 +131,7 @@ export default function AdminPropertiesList() {
                             <Edit2 className="h-4 w-4 text-muted-foreground" />
                           </Link>
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(prop.id)} title="Ta bort">
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete(prop.id, prop.name)} title="Ta bort">
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>

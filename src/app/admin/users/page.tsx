@@ -1,41 +1,63 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, Mail, Lock, UserX } from 'lucide-react';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 export default function AdminUsersList() {
   const db = useFirestore();
   const { user: currentUser, isUserLoading } = useUser();
   const [filterText, setFilterText] = useState('');
   const { toast } = useToast();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isUserLoading && !currentUser) {
+      router.push('/');
+    }
+  }, [currentUser, isUserLoading, router]);
 
   const usersQuery = useMemoFirebase(() => (db && currentUser) ? collection(db, 'users') : null, [db, currentUser]);
   const { data: users, isLoading: isCollectionLoading } = useCollection(usersQuery);
 
-  const handleDelete = (id: string, name: string) => {
+  const handleDelete = async (id: string, name: string) => {
+    console.log("DEBUG: Radering av användare startar:", { id, name });
+    
     if (!db) return;
+    
     const confirmed = window.confirm(`Är du säker på att du vill ta bort användaren "${name}"?`);
-    if (confirmed) {
-      deleteDocumentNonBlocking(doc(db, 'users', id));
+    if (!confirmed) return;
+
+    try {
+      const docRef = doc(db, 'users', id);
+      console.log("DEBUG: Exekverar deleteDoc mot:", docRef.path);
+      
+      await deleteDoc(docRef);
+      
+      console.log("DEBUG: Radering lyckades!");
       toast({
-        title: "Användare raderas",
+        title: "Användare raderad",
         description: `${name} har tagits bort från systemet.`,
+      });
+    } catch (error: any) {
+      console.error("DEBUG: RADERINGSFEL (User)!", error);
+      toast({
+        variant: "destructive",
+        title: "Kunde inte radera användare",
+        description: `Felkod: ${error.code}. Se konsolen för detaljer.`,
       });
     }
   };
 
-  // Filtrera bort tekniska sessions-dokument (de med isSession: true)
-  // Vi visar nu bara "Master-profiler"
   const filteredUsers = users?.filter(u => 
     !u.isSession && (
       (u.name?.toLowerCase() || '').includes(filterText.toLowerCase()) ||

@@ -29,11 +29,11 @@ export default function AdminCommonFaultsList() {
   const faultsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'common_faults') : null, [db, user]);
   const { data: faults, isLoading: isCollectionLoading } = useCollection(faultsQuery);
 
-  const handleDelete = (id: string, title: string) => {
-    console.log("DEBUG: handleDelete triggad", { id, title });
+  const handleDelete = async (id: string, title: string) => {
+    console.log("DEBUG: Radering startar för ID:", id, "Titel:", title);
     
     if (!db || !id) {
-      console.error("DEBUG: Kan inte radera - saknar db eller id", { db: !!db, id });
+      console.error("DEBUG: Saknar db eller id för radering");
       return;
     }
     
@@ -43,27 +43,29 @@ export default function AdminCommonFaultsList() {
       return;
     }
 
-    console.log("DEBUG: Initierar radering mot: common_faults/" + id);
-    
-    const docRef = doc(db, 'common_faults', id);
-    
-    // Vi kör deleteDoc direkt här för att fånga upp eventuella fel omedelbart för debugging
-    deleteDoc(docRef)
-      .then(() => {
-        console.log("DEBUG: Radering lyckades i Firestore");
-        toast({ 
-          title: "Fel raderat", 
-          description: `"${title}" har tagits bort från biblioteket.` 
-        });
-      })
-      .catch((error) => {
-        console.error("DEBUG: Radering misslyckades!", error);
-        toast({ 
-          variant: "destructive",
-          title: "Kunde inte radera", 
-          description: "Ett fel uppstod: " + error.message 
-        });
+    try {
+      const docRef = doc(db, 'common_faults', id);
+      console.log("DEBUG: Exekverar deleteDoc mot:", docRef.path);
+      
+      await deleteDoc(docRef);
+      
+      console.log("DEBUG: Radering lyckades i Firestore!");
+      toast({ 
+        title: "Fel raderat", 
+        description: `"${title}" har tagits bort.` 
       });
+    } catch (error: any) {
+      console.error("DEBUG: RADERINGSFEL!", {
+        code: error.code,
+        message: error.message,
+        details: error
+      });
+      toast({ 
+        variant: "destructive",
+        title: "Kunde inte radera", 
+        description: `Felkod: ${error.code}. Se konsolen (F12) för detaljer.` 
+      });
+    }
   };
 
   const filteredFaults = (faults || []).filter(f => 
@@ -112,7 +114,7 @@ export default function AdminCommonFaultsList() {
             </div>
           ) : filteredFaults.length === 0 ? (
             <div className="text-center py-12 border-2 border-dashed rounded-xl text-muted-foreground my-8">
-              {filterText ? "Inga matchande fel hittades." : "Inga fel registrerade än. Klicka på 'Nytt fel' för att börja bygga biblioteket."}
+              {filterText ? "Inga matchande fel hittades." : "Inga fel registrerade än."}
             </div>
           ) : (
             <Table>

@@ -2,6 +2,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // För felsökning: Tillåt allt. Vi stramar åt detta när radering bekräftats fungera.
     match /{document=**} {
       allow read, write: if true;
     }

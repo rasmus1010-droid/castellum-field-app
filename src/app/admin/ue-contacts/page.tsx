@@ -1,30 +1,63 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2 } from 'lucide-react';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AdminUEContacts() {
   const db = useFirestore();
   const { user, isUserLoading } = useUser();
+  const { toast } = useToast();
+  const router = useRouter();
   
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/');
+    }
+  }, [user, isUserLoading, router]);
+
   const ueQuery = useMemoFirebase(() => (db && user) ? collection(db, 'ue_contact_lists') : null, [db, user]);
   const { data: lists, isLoading: isCollectionLoading } = useCollection(ueQuery);
   
   const [filterText, setFilterText] = useState('');
 
-  const handleDelete = (id: string) => {
-    if (!db || !window.confirm('Är du säker på att du vill ta bort denna UE-lista?')) return;
-    deleteDocumentNonBlocking(doc(db, 'ue_contact_lists', id));
+  const handleDelete = async (id: string, name: string) => {
+    console.log("DEBUG: Radering av UE-lista startar:", { id, name });
+    
+    if (!db) return;
+    
+    const confirmed = window.confirm(`Är du säker på att du vill ta bort UE-listan "${name}"?`);
+    if (!confirmed) return;
+
+    try {
+      const docRef = doc(db, 'ue_contact_lists', id);
+      console.log("DEBUG: Exekverar deleteDoc mot:", docRef.path);
+      
+      await deleteDoc(docRef);
+      
+      console.log("DEBUG: Radering lyckades!");
+      toast({
+        title: "Lista raderad",
+        description: `"${name}" har tagits bort.`
+      });
+    } catch (error: any) {
+      console.error("DEBUG: RADERINGSFEL (UE List)!", error);
+      toast({
+        variant: "destructive",
+        title: "Kunde inte radera lista",
+        description: `Felkod: ${error.code}. Se konsolen för detaljer.`
+      });
+    }
   };
 
   const filteredLists = lists?.filter(l => 
@@ -80,7 +113,7 @@ export default function AdminUEContacts() {
             </div>
           ) : filteredLists.length === 0 ? (
             <div className="text-center p-12 border-2 border-dashed rounded-xl text-muted-foreground">
-              {filterText ? "Inga matchande listor hittades." : "Inga UE-listor hittades. Skapa en ny för att komma igång."}
+              {filterText ? "Inga matchande listor hittades." : "Inga UE-listor hittades."}
             </div>
           ) : (
             filteredLists.sort((a, b) => a.name.localeCompare(b.name)).map(list => (
@@ -98,7 +131,7 @@ export default function AdminUEContacts() {
                         <Edit2 className="h-4 w-4" />
                       </Link>
                     </Button>
-                    <Button variant="destructive" size="sm" onClick={() => handleDelete(list.id)}><Trash2 className="h-4 w-4" /></Button>
+                    <Button variant="destructive" size="sm" onClick={() => handleDelete(list.id, list.name)}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
