@@ -75,9 +75,12 @@ export default function AdminEditProperty() {
     }
   }, [property]);
 
-  const sortedUsers = useMemo(() => {
+  // Filtrera bort inaktiva och sessions-dokument för att undvika dubletter i listan
+  const selectableUsers = useMemo(() => {
     if (!allUsers) return [];
-    return [...allUsers].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    return [...allUsers]
+      .filter(u => !u.isSession && u.role !== 'Inaktiv')
+      .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   }, [allUsers]);
 
   const handleSave = () => {
@@ -114,7 +117,6 @@ export default function AdminEditProperty() {
     try {
       const timestamp = Date.now();
       const storagePath = `properties/${id}/${type}/${timestamp}_${file.name}`;
-      console.log("DEBUG: Försöker ladda upp till:", storagePath);
       
       const fileRef = ref(storage, storagePath);
       const snapshot = await uploadBytes(fileRef, file);
@@ -373,7 +375,7 @@ export default function AdminEditProperty() {
                       >
                         <span className="truncate">
                           {formData.personnel[role.key]
-                            ? sortedUsers.find((user) => user.id === formData.personnel[role.key])?.name
+                            ? selectableUsers.find((user) => user.id === formData.personnel[role.key])?.name
                             : "Välj person..."}
                         </span>
                         <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50 ml-auto" />
@@ -403,7 +405,7 @@ export default function AdminEditProperty() {
                             <span>Ingen vald</span>
                             {!formData.personnel[role.key] && <Check className="h-4 w-4" />}
                           </button>
-                          {sortedUsers
+                          {selectableUsers
                             .filter(u => (u.name || '').toLowerCase().includes((searchTerms[role.key] || '').toLowerCase()))
                             .map((u) => (
                               <button

@@ -37,7 +37,7 @@ export default function AdminAddUser() {
     email: '',
     password: generatePassword(),
     businessArea: 'Sthlm Centralt',
-    role: 'User' as 'Admin' | 'User',
+    role: 'User' as 'Admin' | 'User' | 'Inaktiv',
     phone: '',
     mobile: '',
     assignedProperties: [] as string[]
@@ -55,7 +55,8 @@ export default function AdminAddUser() {
       ...formData,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      createdBy: user.uid
+      createdBy: user.uid,
+      isSession: false // Markeras explicit som Master-profil
     });
 
     toast({
@@ -178,6 +179,7 @@ export default function AdminAddUser() {
                   <SelectContent>
                     <SelectItem value="User">Användare</SelectItem>
                     <SelectItem value="Admin">Administratör</SelectItem>
+                    <SelectItem value="Inaktiv" className="text-destructive font-bold">Inaktiv</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

@@ -1,5 +1,5 @@
 
-export type Role = 'Admin' | 'User';
+export type Role = 'Admin' | 'User' | 'Inaktiv';
 
 export type PersonnelPosition = 
   | 'Fastighetsansvarig' 
@@ -20,6 +20,8 @@ export interface UserProfile {
   mobile?: string;
   businessArea?: string;
   region?: string;
+  isSession?: boolean;
+  masterId?: string;
 }
 
 export interface UEContact {
@@ -36,6 +38,7 @@ export interface UEContactList {
   businessArea: string;
   district: string;
   contacts: UEContact[];
+  assignedProperties?: string[];
 }
 
 export interface Hotspot {

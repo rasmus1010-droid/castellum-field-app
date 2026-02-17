@@ -185,6 +185,7 @@ export default function AdminEditUser() {
                   <SelectContent>
                     <SelectItem value="User">Användare</SelectItem>
                     <SelectItem value="Admin">Administratör</SelectItem>
+                    <SelectItem value="Inaktiv" className="text-destructive font-bold">Inaktiv</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

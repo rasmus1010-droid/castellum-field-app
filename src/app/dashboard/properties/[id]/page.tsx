@@ -48,8 +48,9 @@ export default function PropertyDetailPage() {
     return allUsers.find(e => e.id === empId)?.name || 'Ej angiven';
   };
 
+  // Filtrera bort inaktiva och sessions-dokument från kollegalistan
   const filteredColleagues = allUsers?.filter(u => 
-    !u.isSession && (
+    !u.isSession && u.role !== 'Inaktiv' && (
       u.name?.toLowerCase().includes(colleagueSearch.toLowerCase()) ||
       u.businessArea?.toLowerCase().includes(colleagueSearch.toLowerCase())
     )

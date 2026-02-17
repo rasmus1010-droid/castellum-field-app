@@ -10,13 +10,15 @@
         "email": { "type": "string", "format": "email" },
         "password": { "type": "string" },
         "name": { "type": "string" },
-        "role": { "type": "string", "enum": ["Admin", "User"] },
+        "role": { "type": "string", "enum": ["Admin", "User", "Inaktiv"] },
         "position": { "type": "string" },
         "assignedProperties": { "type": "array", "items": { "type": "string" } },
         "phone": { "type": "string" },
         "mobile": { "type": "string" },
         "businessArea": { "type": "string" },
-        "region": { "type": "string" }
+        "region": { "type": "string" },
+        "isSession": { "type": "boolean", "description": "Teknisk flagga för inloggnings-brygga." },
+        "masterId": { "type": "string", "description": "Referens till huvudprofilen." }
       },
       "required": ["id", "email", "role"]
     },
@@ -109,8 +111,7 @@
               "id": { "type": "string" },
               "question": { "type": "string" },
               "options": { "type": "array", "items": { "type": "string" } },
-              "correctAnswerIndex": { "type": "number" },
-              "explanation": { "type": "string" }
+              "correctAnswerIndex": { "type": "number" }
             }
           }
         }

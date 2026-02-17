@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, Mail, Lock } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, Mail, Lock, UserX } from 'lucide-react';
 import { collection, doc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -35,6 +35,7 @@ export default function AdminUsersList() {
   };
 
   // Filtrera bort tekniska sessions-dokument (de med isSession: true)
+  // Vi visar nu bara "Master-profiler"
   const filteredUsers = users?.filter(u => 
     !u.isSession && (
       (u.name?.toLowerCase() || '').includes(filterText.toLowerCase()) ||
@@ -98,13 +99,16 @@ export default function AdminUsersList() {
               </TableHeader>
               <TableBody>
                 {[...filteredUsers].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map((u) => (
-                  <TableRow key={u.id} className="hover:bg-muted/50">
+                  <TableRow key={u.id} className={`hover:bg-muted/50 ${u.role === 'Inaktiv' ? 'opacity-50' : ''}`}>
                     <TableCell className="font-bold text-primary">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs text-primary font-bold">
-                          {u.name ? u.name.charAt(0).toUpperCase() : '?'}
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${u.role === 'Inaktiv' ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary'}`}>
+                          {u.role === 'Inaktiv' ? <UserX className="h-4 w-4" /> : (u.name ? u.name.charAt(0).toUpperCase() : '?')}
                         </div>
-                        {u.name}
+                        <div className="flex flex-col">
+                          <span>{u.name}</span>
+                          {u.role === 'Inaktiv' && <span className="text-[9px] uppercase font-bold text-destructive">Inaktiv</span>}
+                        </div>
                       </div>
                     </TableCell>
                     <TableCell className="text-sm">
@@ -121,8 +125,12 @@ export default function AdminUsersList() {
                     </TableCell>
                     <TableCell className="text-sm">{u.businessArea || '-'}</TableCell>
                     <TableCell className="text-sm">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${u.role === 'Admin' ? 'bg-accent/10 text-accent' : 'bg-muted text-muted-foreground'}`}>
-                        {u.role === 'Admin' ? 'Admin' : 'Användare'}
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        u.role === 'Admin' ? 'bg-accent/10 text-accent' : 
+                        u.role === 'Inaktiv' ? 'bg-destructive/10 text-destructive' :
+                        'bg-muted text-muted-foreground'
+                      }`}>
+                        {u.role}
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
