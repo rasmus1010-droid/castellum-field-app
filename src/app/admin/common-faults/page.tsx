@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
+import { Plus, Search, Edit2, ArrowLeft, Loader2, AlertCircle, Bomb } from 'lucide-react';
 import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import Link from 'next/link';
@@ -20,11 +20,9 @@ export default function AdminCommonFaultsList() {
   const [filterText, setFilterText] = useState('');
   const router = useRouter();
 
-  // DEBUG: Kontrollera att komponenten lever
   useEffect(() => {
-    console.log("TOTAL FELSÖKNING: AdminCommonFaultsList har mountat");
+    console.log("NUKLEÄR FELSÖKNING: AdminCommonFaultsList har mountat");
     if (!isUserLoading && !user) {
-      console.warn("DEBUG: Ingen användare hittades, omdirigerar...");
       router.push('/');
     }
   }, [user, isUserLoading, router]);
@@ -32,38 +30,26 @@ export default function AdminCommonFaultsList() {
   const faultsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'common_faults') : null, [db, user]);
   const { data: faults, isLoading: isCollectionLoading } = useCollection(faultsQuery);
 
-  // TOTAL FELSÖKNING: Direkt radering med råa anrop
-  const forceDelete = async (id: string, title: string) => {
-    console.log("DEBUG: forceDelete anropat för:", id);
-    
-    // Vi använder window.confirm för att vara 100% säkra på att vi stannar upp exekveringen
-    const confirmed = window.confirm(`VILL DU RADERA: ${title}?\nDetta går inte att ångra.`);
-    if (!confirmed) {
-      console.log("DEBUG: Radering avbruten av användaren.");
-      return;
-    }
+  // EXTREM RADERING: Ingen confirm, direkt anrop
+  const nuclearDelete = async (id: string, title: string) => {
+    // Om detta inte syns så triggas inte funktionen alls
+    window.alert(`STARTAR RADERING AV: ${title} (${id})`);
+    console.log("DEBUG: nuclearDelete startar för:", id);
 
     if (!db) {
-      alert("FEL: Databasen (db) är inte redo!");
+      window.alert("FEL: Databasen är inte redo!");
       return;
     }
 
     try {
-      console.log(`DEBUG: Skickar deleteDoc till path: common_faults/${id}`);
       const docRef = doc(db, 'common_faults', id);
       await deleteDoc(docRef);
       
-      console.log("DEBUG: RADERING LYCKADES!");
-      alert("KLART: Dokumentet har tagits bort från databasen.");
+      window.alert("SUCCESS: Dokumentet raderat från Firestore!");
       toast({ title: "Borttaget", description: "Felet har raderats." });
     } catch (error: any) {
       console.error("DEBUG: RADERINGSFEL!", error);
-      alert(`MISSLYCKADES: ${error.message}`);
-      toast({ 
-        variant: "destructive", 
-        title: "Kunde inte radera", 
-        description: error.message 
-      });
+      window.alert(`MISSLYCKADES: ${error.message}`);
     }
   };
 
@@ -90,12 +76,32 @@ export default function AdminCommonFaultsList() {
         </Button>
       </div>
 
-      {/* DEBUG PANEL */}
-      <div className="p-4 bg-yellow-100 border-2 border-yellow-400 rounded-lg text-xs font-mono">
-        <p className="font-bold">DEBUG STATUS:</p>
-        <p>User: {user?.email || 'Inte inloggad'}</p>
-        <p>DB Ready: {db ? 'JA' : 'NEJ'}</p>
-        <p>Antal fel: {faults?.length || 0}</p>
+      {/* NUKLEÄR TESTPANEL - Ligger överst för att undvika overlays */}
+      <div className="p-6 bg-red-600 text-white rounded-xl shadow-2xl border-4 border-red-900 space-y-4">
+        <div className="flex items-center gap-3">
+          <Bomb className="h-8 w-8 animate-bounce" />
+          <h2 className="text-2xl font-black uppercase italic">Nukleär raderings-test</h2>
+        </div>
+        <p className="font-bold text-sm">Om knapparna i tabellen inte fungerar, testa denna. Den raderar första felet den hittar direkt.</p>
+        
+        {faults && faults.length > 0 ? (
+          <button
+            type="button"
+            onPointerDown={() => nuclearDelete(faults[0].id, faults[0].title)}
+            className="w-full bg-white text-red-600 py-4 rounded-lg font-black text-xl hover:bg-yellow-400 transition-colors shadow-inner"
+          >
+            RADERA: "{faults[0].title}" NU (INGEN BEKRÄFTELSE)
+          </button>
+        ) : (
+          <div className="p-4 bg-red-800 rounded border border-red-400 text-center font-bold">
+            INGA FEL HITTADES I DATABASEN
+          </div>
+        )}
+        
+        <div className="grid grid-cols-2 gap-4 pt-2 text-[10px] font-mono opacity-80 uppercase tracking-widest">
+          <div>User: {user?.email}</div>
+          <div>Status: {db ? 'DATABASE ONLINE' : 'DATABASE OFFLINE'}</div>
+        </div>
       </div>
 
       <Card>
@@ -145,26 +151,25 @@ export default function AdminCommonFaultsList() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-4 items-center">
-                        {/* RÅ HTML-KNAPP FÖR ATT BYPASSA ALL CSS/SHADCN LOGIK */}
                         <button 
                           type="button"
-                          onClick={(e) => {
+                          onPointerDown={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            forceDelete(fault.id, fault.title);
+                            nuclearDelete(fault.id, fault.title);
                           }}
                           style={{ 
-                            backgroundColor: '#fee2e2', 
-                            color: '#991b1b', 
-                            padding: '8px 12px', 
+                            backgroundColor: '#991b1b', 
+                            color: 'white', 
+                            padding: '8px 16px', 
                             borderRadius: '6px', 
-                            border: '1px solid #f87171',
                             fontSize: '11px',
                             fontWeight: 'bold',
-                            cursor: 'pointer'
+                            cursor: 'pointer',
+                            border: 'none'
                           }}
                         >
-                          RADERA
+                          RADERA NU
                         </button>
 
                         <Button variant="ghost" size="icon" asChild title="Redigera" type="button">
