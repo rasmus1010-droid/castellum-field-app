@@ -30,18 +30,17 @@ export default function AdminCommonFaultsList() {
   const { data: faults, isLoading: isCollectionLoading } = useCollection(faultsQuery);
 
   const handleDelete = async (id: string, title: string) => {
-    console.log("DEBUG: Radering startar för ID:", id, "Titel:", title);
+    // STEG 1: TESTA OM FUNKTIONEN ENS STARTAR
+    alert(`DEBUG: Försöker radera "${title}" (ID: ${id})`);
+    console.log("DEBUG: Radering startar för ID:", id);
     
-    if (!db || !id) {
-      console.error("DEBUG: Saknar db eller id för radering");
+    if (!db) {
+      alert("DEBUG ERROR: Databasen (db) saknas!");
       return;
     }
     
-    const confirmed = window.confirm(`Är du säker på att du vill ta bort felet "${title}" permanent?`);
-    if (!confirmed) {
-      console.log("DEBUG: Radering avbruten av användare");
-      return;
-    }
+    const confirmed = window.confirm(`ÄR DU HELT SÄKER? Detta tar bort "${title}" för alltid.`);
+    if (!confirmed) return;
 
     try {
       const docRef = doc(db, 'common_faults', id);
@@ -49,22 +48,11 @@ export default function AdminCommonFaultsList() {
       
       await deleteDoc(docRef);
       
-      console.log("DEBUG: Radering lyckades i Firestore!");
-      toast({ 
-        title: "Fel raderat", 
-        description: `"${title}" har tagits bort.` 
-      });
+      alert("DEBUG SUCCESS: Radering lyckades i Firestore!");
+      toast({ title: "Fel raderat", description: `"${title}" har tagits bort.` });
     } catch (error: any) {
-      console.error("DEBUG: RADERINGSFEL!", {
-        code: error.code,
-        message: error.message,
-        details: error
-      });
-      toast({ 
-        variant: "destructive",
-        title: "Kunde inte radera", 
-        description: `Felkod: ${error.code}. Se konsolen (F12) för detaljer.` 
-      });
+      console.error("DEBUG: RADERINGSFEL!", error);
+      alert(`DEBUG FAIL: Kunde inte radera. Kod: ${error.code}. Meddelande: ${error.message}`);
     }
   };
 
@@ -91,6 +79,21 @@ export default function AdminCommonFaultsList() {
             </Link>
           </Button>
         </div>
+      </div>
+
+      {/* TEST-SEKTION FÖR ATT SE OM SIDAN ÄR BLOCKERAD */}
+      <div className="p-4 bg-yellow-100 border-2 border-yellow-400 rounded-lg flex items-center justify-between">
+        <span className="font-bold text-yellow-800">FELSÖKNINGSLÄGE AKTIVT:</span>
+        <button 
+          type="button"
+          onClick={() => {
+            console.log("TEST-KLICK: Inline-knapp tryckt");
+            alert("TEST OK: Knappen fungerar och är inte blockerad!");
+          }}
+          className="bg-black text-white px-4 py-2 rounded font-bold hover:bg-gray-800"
+        >
+          KLICKA HÄR FÖR TEST-ALERT
+        </button>
       </div>
 
       <Card>
@@ -140,18 +143,18 @@ export default function AdminCommonFaultsList() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
+                        {/* TEST-KNAPP DIREKT I RADEN */}
+                        <button 
+                          onClick={() => handleDelete(fault.id, fault.title)}
+                          className="bg-red-100 hover:bg-red-200 text-red-700 p-2 rounded flex items-center gap-1 text-xs font-bold transition-all"
+                        >
+                          <Trash2 className="h-3 w-3" /> RADERA
+                        </button>
+                        
                         <Button variant="ghost" size="icon" asChild title="Redigera">
                           <Link href={`/admin/common-faults/${fault.id}/edit`}>
                             <Edit2 className="h-4 w-4 text-muted-foreground" />
                           </Link>
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          onClick={() => handleDelete(fault.id, fault.title)} 
-                          title="Ta bort"
-                        >
-                          <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
                     </TableCell>
