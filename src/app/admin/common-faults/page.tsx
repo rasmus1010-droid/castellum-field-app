@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, Edit2, ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
+import { Plus, Search, Edit2, ArrowLeft, Loader2, AlertCircle, bug } from 'lucide-react';
 import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import Link from 'next/link';
@@ -19,32 +19,45 @@ export default function AdminCommonFaultsList() {
   const { toast } = useToast();
   const [filterText, setFilterText] = useState('');
   const router = useRouter();
+  
+  // SUPER DEBUG STATE
+  const [debugLog, setDebugLog] = useState<string[]>([]);
+  const [version] = useState(new Date().toLocaleTimeString());
+
+  const addLog = (msg: string) => {
+    console.log(`SUPER-DEBUG: ${msg}`);
+    setDebugLog(prev => [...prev, `${new Date().toLocaleTimeString()}: ${msg}`].slice(-8));
+  };
 
   useEffect(() => {
-    console.log("DEBUG: Komponenten AdminCommonFaultsList har mountat");
-    if (!isUserLoading && !user) {
-      router.push('/');
-    }
-  }, [user, isUserLoading, router]);
+    addLog("Komponenten har mountat");
+    
+    // Lyssna på ALLA klick på hela fönstret
+    const handleGlobalClick = (e: PointerEvent) => {
+      addLog(`Global Click på X:${e.clientX} Y:${e.clientY} - Target: ${(e.target as HTMLElement).tagName}`);
+    };
+    
+    window.addEventListener('pointerdown', handleGlobalClick);
+    return () => window.removeEventListener('pointerdown', handleGlobalClick);
+  }, []);
 
   const faultsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'common_faults') : null, [db, user]);
   const { data: faults, isLoading: isCollectionLoading } = useCollection(faultsQuery);
 
   const handleDelete = async (id: string, title: string) => {
-    if (!db) return;
-    
-    // Vi använder window.confirm men med onPointerDown för att fånga klicket tidigt
-    const confirmed = window.confirm(`Säker på att radera "${title}"?`);
-    if (!confirmed) return;
+    addLog(`FÖRSÖKER RADERA: ${title} (${id})`);
+    if (!db) {
+      addLog("FEL: Databas ej redo");
+      return;
+    }
 
     try {
-      console.log("DEBUG: Försöker radera ID:", id);
       const docRef = doc(db, 'common_faults', id);
       await deleteDoc(docRef);
-      console.log("DEBUG: Radering lyckades");
+      addLog("SUCCESS: Dokument raderat från Firestore!");
       toast({ title: "Borttaget", description: `"${title}" har raderats.` });
     } catch (error: any) {
-      console.error("DEBUG: Raderingsfel:", error);
+      addLog(`FIREBASE FEL: ${error.message}`);
       toast({ title: "Fel vid radering", description: error.message, variant: "destructive" });
     }
   };
@@ -57,23 +70,35 @@ export default function AdminCommonFaultsList() {
   const isLoading = isUserLoading || isCollectionLoading;
 
   return (
-    <div className="space-y-6">
-      {/* STEG 1: RÖD TESTKNAPP – BYPASSAR ALL LOGIK */}
-      <div style={{ background: "red", padding: "20px", margin: "20px 0", border: "5px solid black", zIndex: 9999, borderRadius: "12px" }}>
+    <div className="relative space-y-6">
+      {/* FLYTANDE DEBUG PANEL */}
+      <div className="fixed top-20 right-4 z-[10000] w-80 bg-black/90 text-green-400 p-4 rounded-xl shadow-2xl border-2 border-green-500 font-mono text-[10px] pointer-events-none">
+        <div className="flex justify-between border-b border-green-500 pb-1 mb-2">
+          <span className="font-bold uppercase text-white">Event Monitor v2</span>
+          <span>{version}</span>
+        </div>
+        <div className="space-y-1">
+          {debugLog.map((log, i) => <div key={i} className="leading-tight">{log}</div>)}
+          {debugLog.length === 0 && <div className="italic text-gray-500">Väntar på interaktion...</div>}
+        </div>
+        <div className="mt-2 pt-2 border-t border-green-500/30 text-white/50">
+          Status: {db ? "DB OK" : "DB WAIT"} | User: {user?.email ? "LOGGED IN" : "NO AUTH"}
+        </div>
+      </div>
+
+      {/* FIXED BUTTON TEST (Om allt annat är blockerat) */}
+      <div className="fixed top-4 left-4 z-[10000]">
         <button
           type="button"
-          style={{ fontSize: "20px", padding: "15px 30px", background: "white", color: "red", fontWeight: "bold", cursor: "pointer" }}
           onPointerDown={(e) => {
+            e.preventDefault();
             e.stopPropagation();
-            console.log("RÖD TESTKNAPP – onPointerDown triggad!");
-            alert("Röd testknapp funkar – event når hit! Om du ser detta funkar grund-interaktionen.");
+            addLog("FIXED BUTTON: Klickad!");
+            alert("Fixed button fungerar! Om du ser detta når events fram.");
           }}
-          onClick={(e) => {
-            e.stopPropagation();
-            console.log("RÖD TESTKNAPP – onClick triggad!");
-          }}
+          className="bg-orange-500 text-white px-4 py-2 rounded-full font-bold shadow-2xl hover:bg-orange-600 active:scale-95 transition-all"
         >
-          TEST – RÖD KNAPP (Klicka här först)
+          FORCE TEST BUTTON
         </button>
       </div>
 
@@ -138,7 +163,6 @@ export default function AdminCommonFaultsList() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-4 items-center">
-                        {/* STEG 3: APPLICERAR DET FUNGERANDE MÖNSTRET PÅ RIKTIGA KNAPPEN */}
                         <button 
                           type="button"
                           onPointerDown={(e) => {
@@ -146,10 +170,9 @@ export default function AdminCommonFaultsList() {
                             e.stopPropagation();
                             handleDelete(fault.id, fault.title);
                           }}
-                          onClick={(e) => e.stopPropagation()}
-                          className="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase shadow-sm transition-all active:scale-95"
+                          className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-[10px] font-bold uppercase shadow-sm active:scale-90 transition-all"
                         >
-                          RADERA
+                          RADERA NU
                         </button>
                         <Button variant="ghost" size="icon" asChild title="Redigera" type="button" className="h-8 w-8">
                           <Link href={`/admin/common-faults/${fault.id}/edit`}>

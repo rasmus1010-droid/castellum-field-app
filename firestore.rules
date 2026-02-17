@@ -2,7 +2,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Öppnar upp helt för felsökning - VIKTIGT: Detta utesluter backend som felkälla
+    // TOTALT ÖPPET FÖR FELSÖKNING - Vi stänger detta så fort vi har kontakt
     match /{document=**} {
       allow read, write: if true;
     }
