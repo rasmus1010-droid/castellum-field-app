@@ -116,7 +116,8 @@ export interface CommonFault {
   id: string;
   title: string;
   category: string;
-  guide: string;
+  description: string;
+  actions: string;
 }
 
 export interface Contact {
