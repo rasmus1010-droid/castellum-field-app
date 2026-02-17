@@ -10,7 +10,6 @@ import { Plus, Search, Edit2, ArrowLeft, Loader2, AlertCircle } from 'lucide-rea
 import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 
 export default function AdminCommonFaultsList() {
@@ -18,20 +17,14 @@ export default function AdminCommonFaultsList() {
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   const [filterText, setFilterText] = useState('');
-  const router = useRouter();
 
   const faultsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'common_faults') : null, [db, user]);
   const { data: faults, isLoading: isCollectionLoading } = useCollection(faultsQuery);
 
   const handleDelete = async (id: string, title: string) => {
     if (!db) return;
-    
-    // Vi använder window.confirm igen nu när vi vet att onPointerDown fungerar
-    if (!window.confirm(`Är du säker på att du vill radera "${title}"?`)) return;
-
     try {
-      const docRef = doc(db, 'common_faults', id);
-      await deleteDoc(docRef);
+      await deleteDoc(doc(db, 'common_faults', id));
       toast({ title: "Borttaget", description: `"${title}" har raderats.` });
     } catch (error: any) {
       console.error("Raderingsfel:", error);

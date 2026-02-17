@@ -31,8 +31,6 @@ export default function AdminUsersList() {
 
   const handleDelete = async (id: string, name: string) => {
     if (!db) return;
-    if (!window.confirm(`Vill du radera användaren ${name}?`)) return;
-
     try {
       await deleteDoc(doc(db, 'users', id));
       toast({ title: "Användare raderad", description: `${name} har tagits bort.` });

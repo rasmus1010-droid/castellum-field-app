@@ -31,8 +31,6 @@ export default function AdminPropertiesList() {
 
   const handleDelete = async (id: string, name: string) => {
     if (!db) return;
-    if (!window.confirm(`Radera fastigheten "${name}"?`)) return;
-
     try {
       await deleteDoc(doc(db, 'properties', id));
       toast({ title: "Fastighet raderad", description: `"${name}" har tagits bort.` });

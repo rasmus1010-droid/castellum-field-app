@@ -33,8 +33,6 @@ export default function AdminUEContacts() {
 
   const handleDelete = async (id: string, name: string) => {
     if (!db) return;
-    if (!window.confirm(`Är du säker på att du vill ta bort UE-listan "${name}"?`)) return;
-
     try {
       await deleteDoc(doc(db, 'ue_contact_lists', id));
       toast({ title: "Lista raderad", description: `"${name}" har tagits bort.` });

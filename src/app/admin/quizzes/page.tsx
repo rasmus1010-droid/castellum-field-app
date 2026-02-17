@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, GraduationCap, FileText, Settings } from 'lucide-react';
+import { Plus, Search, Edit2, ArrowLeft, Loader2, GraduationCap, FileText, Settings } from 'lucide-react';
 import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import Link from 'next/link';
@@ -34,9 +34,6 @@ export default function AdminQuizzesList() {
 
   const handleDelete = async (id: string, title: string) => {
     if (!db) return;
-    const confirmed = window.confirm(`Är du säker på att du vill ta bort quizet "${title}"?`);
-    if (!confirmed) return;
-
     try {
       await deleteDoc(doc(db, 'quizzes', id));
       toast({ title: "Quiz raderat", description: `"${title}" har tagits bort.` });
@@ -97,14 +94,12 @@ export default function AdminQuizzesList() {
                 <TableRow>
                   <TableHead className="w-12"></TableHead>
                   <TableHead>Titel</TableHead>
-                  <TableHead>Kopplad till</TableHead>
                   <TableHead>Antal frågor</TableHead>
                   <TableHead className="text-right">Åtgärder</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredQuizzes.sort((a, b) => a.title.localeCompare(b.title)).map((quiz) => {
-                  const installation = installations?.find(i => i.id === quiz.installationId);
                   return (
                     <TableRow key={quiz.id} className="hover:bg-muted/50 transition-colors">
                       <TableCell>
@@ -116,16 +111,6 @@ export default function AdminQuizzesList() {
                           <span className="text-xs text-muted-foreground truncate max-w-xs">{quiz.description}</span>
                         </div>
                       </TableCell>
-                      <TableCell>
-                        {installation ? (
-                          <div className="flex items-center gap-1 text-sm text-accent font-medium">
-                            <Settings className="h-3 w-3" />
-                            {installation.title}
-                          </div>
-                        ) : (
-                          <span className="text-xs text-muted-foreground italic">Fristående</span>
-                        )}
-                      </TableCell>
                       <TableCell className="text-sm">
                         <div className="flex items-center gap-1">
                           <FileText className="h-4 w-4 text-muted-foreground" />
@@ -133,21 +118,18 @@ export default function AdminQuizzesList() {
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button 
+                        <div className="flex justify-end gap-2 items-center">
+                          <button 
                             type="button"
-                            variant="ghost" 
-                            size="icon" 
                             onPointerDown={(e) => {
                               e.preventDefault();
                               e.stopPropagation();
                               handleDelete(quiz.id, quiz.title);
                             }}
-                            className="text-destructive hover:bg-destructive/10"
-                            title="Ta bort"
+                            className="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase shadow-sm active:scale-95 transition-all"
                           >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                            Radera
+                          </button>
                           <Button variant="ghost" size="icon" asChild title="Redigera" type="button">
                             <Link href={`/admin/quizzes/${quiz.id}/edit`}>
                               <Edit2 className="h-4 w-4 text-muted-foreground" />
