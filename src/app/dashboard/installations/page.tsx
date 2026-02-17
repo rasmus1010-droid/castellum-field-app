@@ -42,7 +42,7 @@ export default function InstallationsPage() {
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Tekniska Installationer</h1>
-        <p className="text-muted-foreground mt-1">Översikt över fastighetsteknik för Castellums kommersiella bestånd.</p>
+        <p className="text-muted-foreground mt-1">Här samlas allt du behöver veta om värme, kyla, ventilation, el, brandskydd och andra installationer – för att Castellums kommersiella fastigheter ska fungera optimalt varje dag</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
