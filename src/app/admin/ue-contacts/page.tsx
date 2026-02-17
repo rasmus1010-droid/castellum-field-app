@@ -8,9 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2 } from 'lucide-react';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -32,13 +31,17 @@ export default function AdminUEContacts() {
   
   const [filterText, setFilterText] = useState('');
 
-  const handleDelete = (id: string, name: string) => {
+  const handleDelete = async (id: string, name: string) => {
     if (!db) return;
     const confirmed = window.confirm(`Är du säker på att du vill ta bort UE-listan "${name}"?`);
     if (!confirmed) return;
 
-    deleteDocumentNonBlocking(doc(db, 'ue_contact_lists', id));
-    toast({ title: "Lista raderad", description: `"${name}" har tagits bort.` });
+    try {
+      await deleteDoc(doc(db, 'ue_contact_lists', id));
+      toast({ title: "Lista raderad", description: `"${name}" har tagits bort.` });
+    } catch (error: any) {
+      toast({ title: "Fel vid radering", description: error.message, variant: "destructive" });
+    }
   };
 
   const filteredLists = lists?.filter(l => 
@@ -111,7 +114,7 @@ export default function AdminUEContacts() {
                       type="button"
                       variant="destructive" 
                       size="sm" 
-                      onClick={(e) => {
+                      onPointerDown={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
                         handleDelete(list.id, list.name);

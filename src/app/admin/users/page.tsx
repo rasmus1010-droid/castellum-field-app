@@ -29,18 +29,16 @@ export default function AdminUsersList() {
   const usersQuery = useMemoFirebase(() => (db && currentUser) ? collection(db, 'users') : null, [db, currentUser]);
   const { data: users, isLoading: isCollectionLoading } = useCollection(usersQuery);
 
-  const forceDeleteUser = async (id: string, name: string) => {
+  const handleDelete = async (id: string, name: string) => {
     if (!db) return;
-    const confirmed = window.confirm(`ÄR DU HELT SÄKER? Du raderar nu användaren: ${name}`);
+    const confirmed = window.confirm(`Är du säker på att du vill radera användaren ${name}?`);
     if (!confirmed) return;
 
     try {
-      console.log(`DEBUG: Raderar användare ${id}`);
       await deleteDoc(doc(db, 'users', id));
-      alert("Användaren har raderats permanent.");
       toast({ title: "Användare raderad", description: `${name} har tagits bort.` });
     } catch (error: any) {
-      alert(`Kunde inte radera: ${error.message}`);
+      toast({ title: "Fel vid radering", description: error.message, variant: "destructive" });
     }
   };
 
@@ -143,17 +141,20 @@ export default function AdminUsersList() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2 items-center">
-                        <button 
+                        <Button 
                           type="button"
-                          onClick={(e) => {
+                          variant="ghost" 
+                          size="icon" 
+                          onPointerDown={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            forceDeleteUser(u.id, u.name);
+                            handleDelete(u.id, u.name);
                           }}
-                          className="text-xs font-bold text-destructive border border-destructive/20 bg-destructive/5 hover:bg-destructive hover:text-white px-2 py-1 rounded transition-colors"
+                          className="text-destructive hover:bg-destructive/10"
+                          title="Ta bort"
                         >
-                          TA BORT
-                        </button>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                         <Button variant="ghost" size="icon" asChild title="Redigera" type="button">
                           <Link href={`/admin/users/${u.id}/edit`}>
                             <Edit2 className="h-4 w-4 text-muted-foreground" />

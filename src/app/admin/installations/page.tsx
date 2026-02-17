@@ -7,9 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, Zap, Wind, Thermometer, ShieldAlert, Settings, ShieldCheck, Info } from 'lucide-react';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -40,13 +39,17 @@ export default function AdminInstallationsList() {
   const installationsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'installations') : null, [db, user]);
   const { data: installations, isLoading: isCollectionLoading } = useCollection(installationsQuery);
 
-  const handleDelete = (id: string, title: string) => {
+  const handleDelete = async (id: string, title: string) => {
     if (!db) return;
     const confirmed = window.confirm(`Är du säker på att du vill ta bort installationen "${title}"?`);
     if (!confirmed) return;
 
-    deleteDocumentNonBlocking(doc(db, 'installations', id));
-    toast({ title: "Installation raderad", description: `"${title}" har tagits bort.` });
+    try {
+      await deleteDoc(doc(db, 'installations', id));
+      toast({ title: "Installation raderad", description: `"${title}" har tagits bort.` });
+    } catch (error: any) {
+      toast({ title: "Fel vid radering", description: error.message, variant: "destructive" });
+    }
   };
 
   const filteredInstallations = installations?.filter(i => 
@@ -129,13 +132,13 @@ export default function AdminInstallationsList() {
                             type="button"
                             variant="ghost" 
                             size="icon" 
-                            onClick={(e) => {
+                            onPointerDown={(e) => {
                               e.preventDefault();
                               e.stopPropagation();
                               handleDelete(inst.id, inst.title);
-                            }} 
-                            title="Ta bort"
+                            }}
                             className="text-destructive hover:bg-destructive/10"
+                            title="Ta bort"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>

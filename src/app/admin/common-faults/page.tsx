@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, Edit2, ArrowLeft, Loader2, AlertCircle, Bomb } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
 import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import Link from 'next/link';
@@ -21,7 +21,6 @@ export default function AdminCommonFaultsList() {
   const router = useRouter();
 
   useEffect(() => {
-    console.log("NUKLEÄR FELSÖKNING: AdminCommonFaultsList har mountat");
     if (!isUserLoading && !user) {
       router.push('/');
     }
@@ -30,26 +29,20 @@ export default function AdminCommonFaultsList() {
   const faultsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'common_faults') : null, [db, user]);
   const { data: faults, isLoading: isCollectionLoading } = useCollection(faultsQuery);
 
-  // EXTREM RADERING: Ingen confirm, direkt anrop
-  const nuclearDelete = async (id: string, title: string) => {
-    // Om detta inte syns så triggas inte funktionen alls
-    window.alert(`STARTAR RADERING AV: ${title} (${id})`);
-    console.log("DEBUG: nuclearDelete startar för:", id);
-
-    if (!db) {
-      window.alert("FEL: Databasen är inte redo!");
-      return;
-    }
+  const handleDelete = async (id: string, title: string) => {
+    if (!db) return;
+    
+    // Vi använder window.confirm men triggar raderingen direkt i komponenten
+    const confirmed = window.confirm(`Är du säker på att du vill ta bort "${title}"?`);
+    if (!confirmed) return;
 
     try {
       const docRef = doc(db, 'common_faults', id);
       await deleteDoc(docRef);
-      
-      window.alert("SUCCESS: Dokumentet raderat från Firestore!");
-      toast({ title: "Borttaget", description: "Felet har raderats." });
+      toast({ title: "Borttaget", description: `"${title}" har raderats.` });
     } catch (error: any) {
-      console.error("DEBUG: RADERINGSFEL!", error);
-      window.alert(`MISSLYCKADES: ${error.message}`);
+      console.error("Raderingsfel:", error);
+      toast({ title: "Fel vid radering", description: error.message, variant: "destructive" });
     }
   };
 
@@ -74,34 +67,6 @@ export default function AdminCommonFaultsList() {
             <Plus className="mr-2 h-4 w-4" /> Nytt fel
           </Link>
         </Button>
-      </div>
-
-      {/* NUKLEÄR TESTPANEL - Ligger överst för att undvika overlays */}
-      <div className="p-6 bg-red-600 text-white rounded-xl shadow-2xl border-4 border-red-900 space-y-4">
-        <div className="flex items-center gap-3">
-          <Bomb className="h-8 w-8 animate-bounce" />
-          <h2 className="text-2xl font-black uppercase italic">Nukleär raderings-test</h2>
-        </div>
-        <p className="font-bold text-sm">Om knapparna i tabellen inte fungerar, testa denna. Den raderar första felet den hittar direkt.</p>
-        
-        {faults && faults.length > 0 ? (
-          <button
-            type="button"
-            onPointerDown={() => nuclearDelete(faults[0].id, faults[0].title)}
-            className="w-full bg-white text-red-600 py-4 rounded-lg font-black text-xl hover:bg-yellow-400 transition-colors shadow-inner"
-          >
-            RADERA: "{faults[0].title}" NU (INGEN BEKRÄFTELSE)
-          </button>
-        ) : (
-          <div className="p-4 bg-red-800 rounded border border-red-400 text-center font-bold">
-            INGA FEL HITTADES I DATABASEN
-          </div>
-        )}
-        
-        <div className="grid grid-cols-2 gap-4 pt-2 text-[10px] font-mono opacity-80 uppercase tracking-widest">
-          <div>User: {user?.email}</div>
-          <div>Status: {db ? 'DATABASE ONLINE' : 'DATABASE OFFLINE'}</div>
-        </div>
       </div>
 
       <Card>
@@ -150,28 +115,21 @@ export default function AdminCommonFaultsList() {
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-4 items-center">
-                        <button 
+                      <div className="flex justify-end gap-2">
+                        <Button 
                           type="button"
+                          variant="ghost" 
+                          size="icon" 
                           onPointerDown={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            nuclearDelete(fault.id, fault.title);
+                            handleDelete(fault.id, fault.title);
                           }}
-                          style={{ 
-                            backgroundColor: '#991b1b', 
-                            color: 'white', 
-                            padding: '8px 16px', 
-                            borderRadius: '6px', 
-                            fontSize: '11px',
-                            fontWeight: 'bold',
-                            cursor: 'pointer',
-                            border: 'none'
-                          }}
+                          className="text-destructive hover:bg-destructive/10"
+                          title="Ta bort"
                         >
-                          RADERA NU
-                        </button>
-
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                         <Button variant="ghost" size="icon" asChild title="Redigera" type="button">
                           <Link href={`/admin/common-faults/${fault.id}/edit`}>
                             <Edit2 className="h-4 w-4 text-muted-foreground" />

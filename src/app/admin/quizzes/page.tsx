@@ -7,9 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, GraduationCap, FileText, Settings } from 'lucide-react';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -33,13 +32,17 @@ export default function AdminQuizzesList() {
   const installationsQuery = useMemoFirebase(() => (db && user) ? collection(db, 'installations') : null, [db, user]);
   const { data: installations } = useCollection(installationsQuery);
 
-  const handleDelete = (id: string, title: string) => {
+  const handleDelete = async (id: string, title: string) => {
     if (!db) return;
     const confirmed = window.confirm(`Är du säker på att du vill ta bort quizet "${title}"?`);
     if (!confirmed) return;
 
-    deleteDocumentNonBlocking(doc(db, 'quizzes', id));
-    toast({ title: "Quiz raderat", description: `"${title}" har tagits bort.` });
+    try {
+      await deleteDoc(doc(db, 'quizzes', id));
+      toast({ title: "Quiz raderat", description: `"${title}" har tagits bort.` });
+    } catch (error: any) {
+      toast({ title: "Fel vid radering", description: error.message, variant: "destructive" });
+    }
   };
 
   const filteredQuizzes = quizzes?.filter(q => 
@@ -68,7 +71,7 @@ export default function AdminQuizzesList() {
       <Card>
         <CardHeader className="pb-3 border-b bg-muted/10">
           <div className="flex items-center gap-4">
-            <div className="relative flex-1 max-w-sm">
+            <div className="relative flex-1 max-sm:w-full">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input 
                 placeholder="Sök på titel eller beskrivning..." 
@@ -135,13 +138,13 @@ export default function AdminQuizzesList() {
                             type="button"
                             variant="ghost" 
                             size="icon" 
-                            onClick={(e) => {
+                            onPointerDown={(e) => {
                               e.preventDefault();
                               e.stopPropagation();
                               handleDelete(quiz.id, quiz.title);
-                            }} 
-                            title="Ta bort"
+                            }}
                             className="text-destructive hover:bg-destructive/10"
+                            title="Ta bort"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
