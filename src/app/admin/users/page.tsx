@@ -7,9 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Search, Edit2, Trash2, ArrowLeft, Loader2, Mail, Lock, UserX } from 'lucide-react';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -30,13 +29,19 @@ export default function AdminUsersList() {
   const usersQuery = useMemoFirebase(() => (db && currentUser) ? collection(db, 'users') : null, [db, currentUser]);
   const { data: users, isLoading: isCollectionLoading } = useCollection(usersQuery);
 
-  const handleDelete = (id: string, name: string) => {
+  const forceDeleteUser = async (id: string, name: string) => {
     if (!db) return;
-    const confirmed = window.confirm(`Är du säker på att du vill ta bort användaren "${name}"?`);
+    const confirmed = window.confirm(`ÄR DU HELT SÄKER? Du raderar nu användaren: ${name}`);
     if (!confirmed) return;
 
-    deleteDocumentNonBlocking(doc(db, 'users', id));
-    toast({ title: "Användare raderad", description: `${name} har tagits bort.` });
+    try {
+      console.log(`DEBUG: Raderar användare ${id}`);
+      await deleteDoc(doc(db, 'users', id));
+      alert("Användaren har raderats permanent.");
+      toast({ title: "Användare raderad", description: `${name} har tagits bort.` });
+    } catch (error: any) {
+      alert(`Kunde inte radera: ${error.message}`);
+    }
   };
 
   const filteredUsers = users?.filter(u => 
@@ -137,21 +142,18 @@ export default function AdminUsersList() {
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button 
+                      <div className="flex justify-end gap-2 items-center">
+                        <button 
                           type="button"
-                          variant="ghost" 
-                          size="icon" 
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            handleDelete(u.id, u.name);
-                          }} 
-                          title="Ta bort"
-                          className="text-destructive hover:bg-destructive/10"
+                            forceDeleteUser(u.id, u.name);
+                          }}
+                          className="text-xs font-bold text-destructive border border-destructive/20 bg-destructive/5 hover:bg-destructive hover:text-white px-2 py-1 rounded transition-colors"
                         >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                          TA BORT
+                        </button>
                         <Button variant="ghost" size="icon" asChild title="Redigera" type="button">
                           <Link href={`/admin/users/${u.id}/edit`}>
                             <Edit2 className="h-4 w-4 text-muted-foreground" />

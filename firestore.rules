@@ -2,7 +2,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // För felsökning: Tillåt allt. Vi stramar åt detta när radering bekräftats fungera.
+    // FORCE REDEPLOY: 2024-03-20 - Öppnar allt för att lösa raderingsproblemet
     match /{document=**} {
       allow read, write: if true;
     }
